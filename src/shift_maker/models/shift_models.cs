@@ -13,14 +13,28 @@ public enum ShiftType
     Mid = 1,
     Evening = 2,
     Off = 3,
-    Full = 4
+    Full = 4,
+    AnnualLeave = 5,
+    PaidLeave = 6,
+    UnpaidLeave = 7,
+    Night = 8,
+    Overtime = 9
+}
+
+public static class ShiftTypeExtensions
+{
+    public static bool IsAnyLeave(this ShiftType st) =>
+        st is ShiftType.Off or ShiftType.AnnualLeave or ShiftType.PaidLeave or ShiftType.UnpaidLeave;
 }
 
 public enum LeaveMode
 {
     Random = 0,
     FixedDay = 1,
-    NoLeave = 2
+    NoLeave = 2,
+    AnnualLeave = 3,
+    PaidLeave = 4,
+    UnpaidLeave = 5
 }
 
 public enum RandomLeaveScope
@@ -101,6 +115,8 @@ public class PersonConfig : INotifyPropertyChanged
     private string _name = string.Empty;
     private LeaveMode _leaveMode = LeaveMode.Random;
     private int _selectedDayIndex = 0; // 0..6 relative to week start date
+    private DateTime? _leaveRangeStart;
+    private DateTime? _leaveRangeEnd;
 
     public string Id
     {
@@ -124,6 +140,7 @@ public class PersonConfig : INotifyPropertyChanged
                 _leaveMode = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsDaySelectorEnabled));
+                OnPropertyChanged(nameof(IsSpecialLeaveMode));
             }
         }
     }
@@ -144,15 +161,82 @@ public class PersonConfig : INotifyPropertyChanged
         }
     }
 
+    public DateTime? LeaveRangeStart
+    {
+        get => _leaveRangeStart;
+        set
+        {
+            var normalized = value?.Date;
+            if (_leaveRangeStart != normalized)
+            {
+                _leaveRangeStart = normalized;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(SpecialLeaveDayCount));
+            }
+        }
+    }
+
+    public DateTime? LeaveRangeEnd
+    {
+        get => _leaveRangeEnd;
+        set
+        {
+            var normalized = value?.Date;
+            if (_leaveRangeEnd != normalized)
+            {
+                _leaveRangeEnd = normalized;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(SpecialLeaveDayCount));
+            }
+        }
+    }
+
     [JsonIgnore]
     public bool IsDaySelectorEnabled => LeaveMode == LeaveMode.FixedDay;
+
+    [JsonIgnore]
+    public bool IsSpecialLeaveMode =>
+        LeaveMode is LeaveMode.AnnualLeave or LeaveMode.PaidLeave or LeaveMode.UnpaidLeave;
+
+    [JsonIgnore]
+    public int SpecialLeaveDayCount
+    {
+        get
+        {
+            if (!LeaveRangeStart.HasValue || !LeaveRangeEnd.HasValue) return 0;
+            var start = LeaveRangeStart.Value.Date;
+            var end = LeaveRangeEnd.Value.Date;
+            if (end < start) return 0;
+            return (end - start).Days + 1;
+        }
+    }
+
+    public bool IsDateInSpecialLeave(DateTime date)
+    {
+        if (!IsSpecialLeaveMode || !LeaveRangeStart.HasValue || !LeaveRangeEnd.HasValue)
+            return false;
+        var d = date.Date;
+        var s = LeaveRangeStart.Value.Date;
+        var e = LeaveRangeEnd.Value.Date;
+        return d >= s && d <= e;
+    }
+
+    public ShiftType? GetSpecialLeaveShiftType() => LeaveMode switch
+    {
+        LeaveMode.AnnualLeave => ShiftType.AnnualLeave,
+        LeaveMode.PaidLeave => ShiftType.PaidLeave,
+        LeaveMode.UnpaidLeave => ShiftType.UnpaidLeave,
+        _ => null
+    };
 
     public PersonConfig Clone() => new()
     {
         Id = Id,
         Name = Name,
         LeaveMode = LeaveMode,
-        SelectedDayIndex = SelectedDayIndex
+        SelectedDayIndex = SelectedDayIndex,
+        LeaveRangeStart = LeaveRangeStart,
+        LeaveRangeEnd = LeaveRangeEnd
     };
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -168,14 +252,32 @@ public class CustomizationSettings : INotifyPropertyChanged
     private string _morningColorKey = "blue";
     private string _midColorKey = "amber";
     private string _eveningColorKey = "slate";
+    private string _nightColorKey = "indigo";
     private string _fullColorKey = "rose";
+    private string _overtimeColorKey = "teal";
     private string _offColorKey = "emerald";
+    private string _annualLeaveColorKey = "cyan";
+    private string _paidLeaveColorKey = "violet";
+    private string _unpaidLeaveColorKey = "orange";
+
+    private string _customMorningLabel = string.Empty;
+    private string _customMidLabel = string.Empty;
+    private string _customEveningLabel = string.Empty;
+    private string _customNightLabel = string.Empty;
+    private string _customFullLabel = string.Empty;
+    private string _customOvertimeLabel = string.Empty;
+    private string _customOffLabel = string.Empty;
+    private string _customAnnualLeaveLabel = string.Empty;
+    private string _customPaidLeaveLabel = string.Empty;
+    private string _customUnpaidLeaveLabel = string.Empty;
 
     private bool _enableCustomHours = true;
     private ShiftTimeRange _morningTime = new() { StartHour = 9, StartMinute = 0, EndHour = 18, EndMinute = 0 };
     private ShiftTimeRange _midTime = new() { StartHour = 11, StartMinute = 0, EndHour = 20, EndMinute = 0 };
     private ShiftTimeRange _eveningTime = new() { StartHour = 13, StartMinute = 0, EndHour = 22, EndMinute = 0 };
+    private ShiftTimeRange _nightTime = new() { StartHour = 22, StartMinute = 0, EndHour = 6, EndMinute = 0 };
     private ShiftTimeRange _fullTime = new() { StartHour = 9, StartMinute = 0, EndHour = 22, EndMinute = 0 };
+    private ShiftTimeRange _overtimeTime = new() { StartHour = 9, StartMinute = 0, EndHour = 18, EndMinute = 0 };
 
     private bool _enableLeaveCustomization = true;
     private bool _bulkLastDayLeave = false;
@@ -185,16 +287,29 @@ public class CustomizationSettings : INotifyPropertyChanged
 
     private bool _enableFullShifts = false;
     private List<string?> _fullPersonIdByDay = new() { null, null, null, null, null, null, null };
+    private List<List<string>> _fullPersonIdsByDay = CreateEmptyDayPersonLists();
+
+    private bool _enableOvertimeShifts = false;
+    private List<List<string>> _overtimePersonIdsByDay = CreateEmptyDayPersonLists();
 
     private bool _enableDistributionCustomization = false;
     private int _dailyMorningCount = 1;
     private int _dailyMidCount = 1;
+    private int _dailyEveningCount = 1;
+    private int _dailyNightCount = 0;
+    private int _dailyFullCount = 0;
+    private int _dailyOvertimeCount = 0;
+    private ShiftType _mandatoryShiftType = ShiftType.Morning;
+    private ShiftType _overflowShiftType = ShiftType.Evening;
     private bool _twoWorkerPreferEvening = true;
 
     private bool _enableRuleBeforeAfterLeave = true;
     private bool _enableFairEarlyDistribution = true;
     private bool _enableHistoryComparison = true;
     private bool _allowHistoryRelaxation = true;
+    private bool _avoidNightToMorning = true;
+    private int _maxConsecutiveMorning = 0; // 0 = unlimited
+    private int _maxConsecutiveEvening = 0; // 0 = unlimited
 
     private bool _enableExportCustomization = true;
     private ImageExportFormat _exportFormat = ImageExportFormat.Png;
@@ -231,16 +346,46 @@ public class CustomizationSettings : INotifyPropertyChanged
         set { if (_eveningColorKey != value) { _eveningColorKey = value; OnPropertyChanged(); } }
     }
 
+    public string NightColorKey
+    {
+        get => _nightColorKey;
+        set { if (_nightColorKey != value) { _nightColorKey = value; OnPropertyChanged(); } }
+    }
+
     public string FullColorKey
     {
         get => _fullColorKey;
         set { if (_fullColorKey != value) { _fullColorKey = value; OnPropertyChanged(); } }
     }
 
+    public string OvertimeColorKey
+    {
+        get => _overtimeColorKey;
+        set { if (_overtimeColorKey != value) { _overtimeColorKey = value; OnPropertyChanged(); } }
+    }
+
     public string OffColorKey
     {
         get => _offColorKey;
         set { if (_offColorKey != value) { _offColorKey = value; OnPropertyChanged(); } }
+    }
+
+    public string AnnualLeaveColorKey
+    {
+        get => _annualLeaveColorKey;
+        set { if (_annualLeaveColorKey != value) { _annualLeaveColorKey = value; OnPropertyChanged(); } }
+    }
+
+    public string PaidLeaveColorKey
+    {
+        get => _paidLeaveColorKey;
+        set { if (_paidLeaveColorKey != value) { _paidLeaveColorKey = value; OnPropertyChanged(); } }
+    }
+
+    public string UnpaidLeaveColorKey
+    {
+        get => _unpaidLeaveColorKey;
+        set { if (_unpaidLeaveColorKey != value) { _unpaidLeaveColorKey = value; OnPropertyChanged(); } }
     }
 
     [JsonIgnore]
@@ -268,16 +413,88 @@ public class CustomizationSettings : INotifyPropertyChanged
         set { _midTime = value; OnPropertyChanged(); }
     }
 
+    public string CustomMorningLabel
+    {
+        get => _customMorningLabel;
+        set { string v = value ?? string.Empty; if (_customMorningLabel != v) { _customMorningLabel = v; OnPropertyChanged(); } }
+    }
+
+    public string CustomMidLabel
+    {
+        get => _customMidLabel;
+        set { string v = value ?? string.Empty; if (_customMidLabel != v) { _customMidLabel = v; OnPropertyChanged(); } }
+    }
+
+    public string CustomEveningLabel
+    {
+        get => _customEveningLabel;
+        set { string v = value ?? string.Empty; if (_customEveningLabel != v) { _customEveningLabel = v; OnPropertyChanged(); } }
+    }
+
+    public string CustomNightLabel
+    {
+        get => _customNightLabel;
+        set { string v = value ?? string.Empty; if (_customNightLabel != v) { _customNightLabel = v; OnPropertyChanged(); } }
+    }
+
+    public string CustomFullLabel
+    {
+        get => _customFullLabel;
+        set { string v = value ?? string.Empty; if (_customFullLabel != v) { _customFullLabel = v; OnPropertyChanged(); } }
+    }
+
+    public string CustomOvertimeLabel
+    {
+        get => _customOvertimeLabel;
+        set { string v = value ?? string.Empty; if (_customOvertimeLabel != v) { _customOvertimeLabel = v; OnPropertyChanged(); } }
+    }
+
+    public string CustomOffLabel
+    {
+        get => _customOffLabel;
+        set { string v = value ?? string.Empty; if (_customOffLabel != v) { _customOffLabel = v; OnPropertyChanged(); } }
+    }
+
+    public string CustomAnnualLeaveLabel
+    {
+        get => _customAnnualLeaveLabel;
+        set { string v = value ?? string.Empty; if (_customAnnualLeaveLabel != v) { _customAnnualLeaveLabel = v; OnPropertyChanged(); } }
+    }
+
+    public string CustomPaidLeaveLabel
+    {
+        get => _customPaidLeaveLabel;
+        set { string v = value ?? string.Empty; if (_customPaidLeaveLabel != v) { _customPaidLeaveLabel = v; OnPropertyChanged(); } }
+    }
+
+    public string CustomUnpaidLeaveLabel
+    {
+        get => _customUnpaidLeaveLabel;
+        set { string v = value ?? string.Empty; if (_customUnpaidLeaveLabel != v) { _customUnpaidLeaveLabel = v; OnPropertyChanged(); } }
+    }
+
     public ShiftTimeRange EveningTime
     {
         get => _eveningTime;
         set { _eveningTime = value; OnPropertyChanged(); }
     }
 
+    public ShiftTimeRange NightTime
+    {
+        get => _nightTime;
+        set { _nightTime = value; OnPropertyChanged(); }
+    }
+
     public ShiftTimeRange FullTime
     {
         get => _fullTime;
         set { _fullTime = value; OnPropertyChanged(); }
+    }
+
+    public ShiftTimeRange OvertimeTime
+    {
+        get => _overtimeTime;
+        set { _overtimeTime = value; OnPropertyChanged(); }
     }
 
     public bool EnableLeaveCustomization
@@ -340,6 +557,44 @@ public class CustomizationSettings : INotifyPropertyChanged
         set { _fullPersonIdByDay = NormalizeFullList(value); OnPropertyChanged(); }
     }
 
+    public List<List<string>> FullPersonIdsByDay
+    {
+        get => _fullPersonIdsByDay;
+        set { _fullPersonIdsByDay = NormalizeMultiDayLists(value); OnPropertyChanged(); }
+    }
+
+    public bool EnableOvertimeShifts
+    {
+        get => _enableOvertimeShifts;
+        set { if (_enableOvertimeShifts != value) { _enableOvertimeShifts = value; OnPropertyChanged(); } }
+    }
+
+    public List<List<string>> OvertimePersonIdsByDay
+    {
+        get => _overtimePersonIdsByDay;
+        set { _overtimePersonIdsByDay = NormalizeMultiDayLists(value); OnPropertyChanged(); }
+    }
+
+    public static List<List<string>> CreateEmptyDayPersonLists() =>
+        Enumerable.Range(0, 7).Select(_ => new List<string>()).ToList();
+
+    public static List<List<string>> NormalizeMultiDayLists(List<List<string>>? source)
+    {
+        var result = new List<List<string>>(7);
+        for (int i = 0; i < 7; i++)
+        {
+            if (source != null && i < source.Count && source[i] != null)
+            {
+                result.Add(source[i].Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToList());
+            }
+            else
+            {
+                result.Add(new List<string>());
+            }
+        }
+        return result;
+    }
+
     public static List<string?> NormalizeFullList(List<string?>? source)
     {
         var list = new List<string?>(7);
@@ -357,13 +612,49 @@ public class CustomizationSettings : INotifyPropertyChanged
     public int DailyMorningCount
     {
         get => _dailyMorningCount;
-        set { _dailyMorningCount = Math.Clamp(value, 1, 30); OnPropertyChanged(); }
+        set { _dailyMorningCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
     }
 
     public int DailyMidCount
     {
         get => _dailyMidCount;
         set { _dailyMidCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+    }
+
+    public int DailyEveningCount
+    {
+        get => _dailyEveningCount;
+        set { _dailyEveningCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+    }
+
+    public int DailyNightCount
+    {
+        get => _dailyNightCount;
+        set { _dailyNightCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+    }
+
+    public int DailyFullCount
+    {
+        get => _dailyFullCount;
+        set { _dailyFullCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+    }
+
+    public int DailyOvertimeCount
+    {
+        get => _dailyOvertimeCount;
+        set { _dailyOvertimeCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+    }
+
+    public ShiftType MandatoryShiftType
+    {
+        get => _mandatoryShiftType;
+        set { _mandatoryShiftType = value; OnPropertyChanged(); }
+    }
+
+    public ShiftType OverflowShiftType
+    {
+        get => _overflowShiftType;
+        set { _overflowShiftType = value; OnPropertyChanged(); }
     }
 
     public bool TwoWorkerPreferEvening
@@ -394,6 +685,24 @@ public class CustomizationSettings : INotifyPropertyChanged
     {
         get => _allowHistoryRelaxation;
         set { _allowHistoryRelaxation = value; OnPropertyChanged(); }
+    }
+
+    public bool AvoidNightToMorning
+    {
+        get => _avoidNightToMorning;
+        set { _avoidNightToMorning = value; OnPropertyChanged(); }
+    }
+
+    public int MaxConsecutiveMorning
+    {
+        get => _maxConsecutiveMorning;
+        set { _maxConsecutiveMorning = Math.Clamp(value, 0, 7); OnPropertyChanged(); }
+    }
+
+    public int MaxConsecutiveEvening
+    {
+        get => _maxConsecutiveEvening;
+        set { _maxConsecutiveEvening = Math.Clamp(value, 0, 7); OnPropertyChanged(); }
     }
 
     public bool EnableExportCustomization
@@ -427,13 +736,30 @@ public class CustomizationSettings : INotifyPropertyChanged
         MorningColorKey = MorningColorKey,
         MidColorKey = MidColorKey,
         EveningColorKey = EveningColorKey,
+        NightColorKey = NightColorKey,
         FullColorKey = FullColorKey,
+        OvertimeColorKey = OvertimeColorKey,
         OffColorKey = OffColorKey,
+        AnnualLeaveColorKey = AnnualLeaveColorKey,
+        PaidLeaveColorKey = PaidLeaveColorKey,
+        UnpaidLeaveColorKey = UnpaidLeaveColorKey,
+        CustomMorningLabel = CustomMorningLabel,
+        CustomMidLabel = CustomMidLabel,
+        CustomEveningLabel = CustomEveningLabel,
+        CustomNightLabel = CustomNightLabel,
+        CustomFullLabel = CustomFullLabel,
+        CustomOvertimeLabel = CustomOvertimeLabel,
+        CustomOffLabel = CustomOffLabel,
+        CustomAnnualLeaveLabel = CustomAnnualLeaveLabel,
+        CustomPaidLeaveLabel = CustomPaidLeaveLabel,
+        CustomUnpaidLeaveLabel = CustomUnpaidLeaveLabel,
         EnableCustomHours = EnableCustomHours,
         MorningTime = MorningTime.Clone(),
         MidTime = MidTime.Clone(),
         EveningTime = EveningTime.Clone(),
+        NightTime = NightTime.Clone(),
         FullTime = FullTime.Clone(),
+        OvertimeTime = OvertimeTime.Clone(),
         EnableLeaveCustomization = EnableLeaveCustomization,
         BulkLastDayLeave = BulkLastDayLeave,
         NoLeaveForAll = NoLeaveForAll,
@@ -441,14 +767,26 @@ public class CustomizationSettings : INotifyPropertyChanged
         AllowLeaveOverlap = AllowLeaveOverlap,
         EnableFullShifts = EnableFullShifts,
         FullPersonIdByDay = NormalizeFullList(FullPersonIdByDay),
+        FullPersonIdsByDay = NormalizeMultiDayLists(FullPersonIdsByDay),
+        EnableOvertimeShifts = EnableOvertimeShifts,
+        OvertimePersonIdsByDay = NormalizeMultiDayLists(OvertimePersonIdsByDay),
         EnableDistributionCustomization = EnableDistributionCustomization,
         DailyMorningCount = DailyMorningCount,
         DailyMidCount = DailyMidCount,
+        DailyEveningCount = DailyEveningCount,
+        DailyNightCount = DailyNightCount,
+        DailyFullCount = DailyFullCount,
+        DailyOvertimeCount = DailyOvertimeCount,
+        MandatoryShiftType = MandatoryShiftType,
+        OverflowShiftType = OverflowShiftType,
         TwoWorkerPreferEvening = TwoWorkerPreferEvening,
         EnableRuleBeforeAfterLeave = EnableRuleBeforeAfterLeave,
         EnableFairEarlyDistribution = EnableFairEarlyDistribution,
         EnableHistoryComparison = EnableHistoryComparison,
         AllowHistoryRelaxation = AllowHistoryRelaxation,
+        AvoidNightToMorning = AvoidNightToMorning,
+        MaxConsecutiveMorning = MaxConsecutiveMorning,
+        MaxConsecutiveEvening = MaxConsecutiveEvening,
         EnableExportCustomization = EnableExportCustomization,
         ExportFormat = ExportFormat,
         ShowHoursInTable = ShowHoursInTable,
@@ -468,7 +806,9 @@ public class PersonWeekSchedule
     public int MidCount { get; set; }
     public int EarlyTotal => MorningCount + MidCount;
     public int EveningCount { get; set; }
+    public int NightCount { get; set; }
     public int FullCount { get; set; }
+    public int OvertimeCount { get; set; }
     public int OffCount { get; set; }
 }
 
@@ -483,7 +823,9 @@ public class WeeklySchedule
     public ShiftTimeRange MorningTime { get; set; } = new();
     public ShiftTimeRange MidTime { get; set; } = new();
     public ShiftTimeRange EveningTime { get; set; } = new();
+    public ShiftTimeRange NightTime { get; set; } = new() { StartHour = 22, StartMinute = 0, EndHour = 6, EndMinute = 0 };
     public ShiftTimeRange FullTime { get; set; } = new() { StartHour = 9, StartMinute = 0, EndHour = 22, EndMinute = 0 };
+    public ShiftTimeRange OvertimeTime { get; set; } = new() { StartHour = 9, StartMinute = 0, EndHour = 18, EndMinute = 0 };
     public List<PersonWeekSchedule> Rows { get; set; } = new();
     public List<string> AppliedRules { get; set; } = new();
     public List<string> Warnings { get; set; } = new();
@@ -497,14 +839,30 @@ public class WeeklySchedule
     public string MorningColorKey { get; set; } = "blue";
     public string MidColorKey { get; set; } = "amber";
     public string EveningColorKey { get; set; } = "slate";
+    public string NightColorKey { get; set; } = "indigo";
     public string FullColorKey { get; set; } = "rose";
+    public string OvertimeColorKey { get; set; } = "teal";
     public string OffColorKey { get; set; } = "emerald";
+    public string AnnualLeaveColorKey { get; set; } = "cyan";
+    public string PaidLeaveColorKey { get; set; } = "violet";
+    public string UnpaidLeaveColorKey { get; set; } = "orange";
+    public string CustomMorningLabel { get; set; } = string.Empty;
+    public string CustomMidLabel { get; set; } = string.Empty;
+    public string CustomEveningLabel { get; set; } = string.Empty;
+    public string CustomNightLabel { get; set; } = string.Empty;
+    public string CustomFullLabel { get; set; } = string.Empty;
+    public string CustomOvertimeLabel { get; set; } = string.Empty;
+    public string CustomOffLabel { get; set; } = string.Empty;
+    public string CustomAnnualLeaveLabel { get; set; } = string.Empty;
+    public string CustomPaidLeaveLabel { get; set; } = string.Empty;
+    public string CustomUnpaidLeaveLabel { get; set; } = string.Empty;
 }
 
 public class AppState
 {
     public string SaveFolderPath { get; set; } = string.Empty;
     public bool HasUserChosenSaveFolder { get; set; }
+    public bool HasUserSelectedDate { get; set; }
     public DateTime TargetStartDate { get; set; }
     public List<PersonConfig> People { get; set; } = new();
     public CustomizationSettings Settings { get; set; } = new();

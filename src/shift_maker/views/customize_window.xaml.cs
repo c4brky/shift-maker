@@ -18,6 +18,7 @@ public partial class CustomizeWindow : Window
     public CustomizationSettings WorkingSettings { get; private set; }
     private readonly IReadOnlyList<PersonConfig> _people;
     private readonly DateTime _weekStartDate;
+    private UpdateCheckResult? _latestUpdateCheck;
     private bool _isInitializing = true;
 
     private AppLanguage Lang => WorkingSettings.Language;
@@ -29,13 +30,18 @@ public partial class CustomizeWindow : Window
         public override string ToString() => DisplayName;
     }
 
-    public CustomizeWindow(CustomizationSettings currentSettings, IReadOnlyList<PersonConfig> people, DateTime? weekStartDate = null)
+    public CustomizeWindow(
+        CustomizationSettings currentSettings,
+        IReadOnlyList<PersonConfig> people,
+        DateTime? weekStartDate = null,
+        UpdateCheckResult? latestUpdateCheck = null)
     {
         Resources.Add("BoolToVis", new BooleanToVisibilityConverter());
         InitializeComponent();
 
         _people = people;
         _weekStartDate = (weekStartDate ?? DateTime.Today).Date;
+        _latestUpdateCheck = latestUpdateCheck;
         WorkingSettings = currentSettings.Clone();
         WorkingSettings.ThemeMode = AppThemeMode.Dark;
         DataContext = WorkingSettings;
@@ -47,25 +53,34 @@ public partial class CustomizeWindow : Window
         ApplyLanguage();
         BuildColorPickers();
         BuildFullDaySelectors();
+        BuildOvertimeDaySelectors();
         _isInitializing = false;
     }
 
     private void ApplyLanguage()
     {
         Title = "SHIFT MAKER — Customize";
-        TxtHeaderTitle.Text = LocalizationService.T(Lang, "⚙ Özelleştirme", "⚙ Customize");
-        BtnGitHubInfo.ToolTip = LocalizationService.T(Lang, "GitHub — Proje Sayfasını Aç", "GitHub — Open Project Page");
+        BtnGitHubInfo.ToolTip = LocalizationService.T(Lang, "Bilgi & Sürüm Kontrolü", "Info & Version Check");
 
-        TxtColorsHeader.Text = LocalizationService.T(Lang, "🎨 Shift Renkleri", "🎨 Shift Colors");
-        TxtCustomHoursHeader.Text = LocalizationService.T(Lang, "Mesai Saatleri (07:00 – 22:00)", "Work Hours (07:00 – 22:00)");
+        TxtColorsHeader.Text = LocalizationService.T(Lang, "🎨 Shift Renkleri & Etiket İsimleri", "🎨 Shift Colors & Labels");
+        TxtColorsHint.Text = LocalizationService.T(
+            Lang,
+            "Renk değiştirmek için aşağıdaki kutucuklara tıklayın (her biri için 40 renk paleti açılır).",
+            "Click any box below to change its color (40-color palette opens for each).");
+        TxtCustomNamesHint.Text = LocalizationService.T(Lang, "Etiket İsimleri (tümünü isteğe bağlı değiştirebilirsiniz):", "Label Names (all optional to customize):");
+        TxtCustomHoursHeader.Text = LocalizationService.T(Lang, "Mesai Saatleri (00:00 – 23:45)", "Work Hours (00:00 – 23:45)");
 
-        LblMorning.Text = LocalizationService.GetShiftLabel(ShiftType.Morning, Lang, false) + ":";
-        LblMid.Text = LocalizationService.GetShiftLabel(ShiftType.Mid, Lang, false) + ":";
-        LblEvening.Text = LocalizationService.GetShiftLabel(ShiftType.Evening, Lang, false) + ":";
-        LblFull.Text = LocalizationService.T(Lang, "Full Kalma:", "Full Shift:");
+        LblMorning.Text = LocalizationService.GetShiftLabel(ShiftType.Morning, Lang, false, WorkingSettings) + ":";
+        LblMid.Text = LocalizationService.GetShiftLabel(ShiftType.Mid, Lang, false, WorkingSettings) + ":";
+        LblEvening.Text = LocalizationService.GetShiftLabel(ShiftType.Evening, Lang, false, WorkingSettings) + ":";
+        LblNight.Text = LocalizationService.GetShiftLabel(ShiftType.Night, Lang, false, WorkingSettings) + ":";
+        LblFull.Text = LocalizationService.GetShiftLabel(ShiftType.Full, Lang, false, WorkingSettings) + ":";
+        LblOvertime.Text = LocalizationService.GetShiftLabel(ShiftType.Overtime, Lang, false, WorkingSettings) + ":";
 
         TxtFullHeader.Text = LocalizationService.T(Lang, "Full Kalma (İsteğe Bağlı)", "Full Shift (Optional)");
         BtnClearFull.Content = LocalizationService.T(Lang, "Tüm Full Seçimlerini Temizle", "Clear All Full Selections");
+        TxtOvertimeHeader.Text = LocalizationService.T(Lang, "Mesai Ekle (İsteğe Bağlı)", "Overtime Shift (Optional)");
+        BtnClearOvertime.Content = LocalizationService.T(Lang, "Tüm Mesai Seçimlerini Temizle", "Clear All Overtime Selections");
 
         TxtLeaveHeader.Text = LocalizationService.T(Lang, "İzin Kuralları & Toplu Seçim", "Leave Rules & Bulk Options");
         string lastDayName = WeekDateHelper.GetDayName(_weekStartDate, 6, Lang);
@@ -85,8 +100,16 @@ public partial class CustomizeWindow : Window
         CmbRandomScope.SelectedIndex = Math.Clamp((int)WorkingSettings.RandomLeaveScope, 0, 2);
 
         TxtDistHeader.Text = LocalizationService.T(Lang, "Günlük Shift Sayıları", "Daily Shift Counts");
-        LblDailyMorning.Text = LocalizationService.T(Lang, "Günlük Sabahçı:", "Daily Morning:");
-        LblDailyMid.Text = LocalizationService.T(Lang, "Günlük Ara Shift:", "Daily Mid Shift:");
+        LblDailyMorning.Text = LocalizationService.GetShiftLabel(ShiftType.Morning, Lang, false, WorkingSettings) + ":";
+        LblDailyMid.Text = LocalizationService.GetShiftLabel(ShiftType.Mid, Lang, false, WorkingSettings) + ":";
+        LblDailyEvening.Text = LocalizationService.GetShiftLabel(ShiftType.Evening, Lang, false, WorkingSettings) + ":";
+        LblDailyNight.Text = LocalizationService.GetShiftLabel(ShiftType.Night, Lang, false, WorkingSettings) + ":";
+        LblDailyFull.Text = LocalizationService.GetShiftLabel(ShiftType.Full, Lang, false, WorkingSettings) + ":";
+        LblDailyOvertime.Text = LocalizationService.GetShiftLabel(ShiftType.Overtime, Lang, false, WorkingSettings) + ":";
+        LblMandatoryShift.Text = LocalizationService.T(Lang, "Günlük Zorunlu Vardiya (En Az 1):", "Daily Mandatory Shift (Min 1):");
+        LblOverflowShift.Text = LocalizationService.T(Lang, "Kalan Personel:", "Remaining Staff:");
+        RefreshMandatoryShiftCombo();
+        RefreshOverflowShiftCombo();
         ChkTwoWorkerPreferEvening.Content = LocalizationService.T(
             Lang,
             "2 kişi kaldığında: 1 Sabahçı + 1 Akşamcı",
@@ -109,6 +132,13 @@ public partial class CustomizeWindow : Window
             Lang,
             "Gerektiğinde önceki hafta koşulunu esnet",
             "Relax history check when constraints are tight");
+        ChkAvoidNightToMorning.Content = LocalizationService.T(
+            Lang,
+            "Gececi vardiyası sonrası ertesi gün Sabahçı yazılmasın",
+            "Avoid Morning shift the day after Night shift");
+        LblMaxConsecMorning.Text = LocalizationService.T(Lang, "Üst üste max Sabahçı:", "Max consecutive Morning:");
+        LblMaxConsecEvening.Text = LocalizationService.T(Lang, "Üst üste max Akşamcı:", "Max consecutive Evening:");
+        RefreshConsecutiveCombos();
 
         TxtExportHeader.Text = LocalizationService.T(Lang, "Görsel Çıktı (PNG / JPG) & Tablo", "Image Export (PNG / JPG) & Table");
         LblExportFormat.Text = LocalizationService.T(Lang, "Görsel Formatı:", "Image Format:");
@@ -127,20 +157,27 @@ public partial class CustomizeWindow : Window
         LblMorning.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.MorningColorKey, ShiftType.Morning).Fg);
         LblMid.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.MidColorKey, ShiftType.Mid).Fg);
         LblEvening.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.EveningColorKey, ShiftType.Evening).Fg);
+        LblNight.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.NightColorKey, ShiftType.Night).Fg);
         LblFull.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.FullColorKey, ShiftType.Full).Fg);
+        LblOvertime.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.OvertimeColorKey, ShiftType.Overtime).Fg);
     }
 
     private void BuildColorPickers()
     {
-        ColorPickersPanel.Children.Clear();
+        ColorPickersGrid.Children.Clear();
 
         var shiftTypes = new[]
         {
             ShiftType.Morning,
             ShiftType.Mid,
             ShiftType.Evening,
+            ShiftType.Night,
             ShiftType.Full,
-            ShiftType.Off
+            ShiftType.Overtime,
+            ShiftType.Off,
+            ShiftType.AnnualLeave,
+            ShiftType.PaidLeave,
+            ShiftType.UnpaidLeave
         };
 
         foreach (var st in shiftTypes)
@@ -148,103 +185,104 @@ public partial class CustomizeWindow : Window
             var currentKey = ShiftColorPalette.GetKeyForShift(st, WorkingSettings);
             var activePreset = ShiftColorPalette.GetPreset(currentKey, st);
 
-            var rowBorder = new Border
-            {
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(9),
-                Padding = new Thickness(10, 8, 10, 8),
-                Margin = new Thickness(0, 0, 0, 7)
-            };
-            rowBorder.SetResourceReference(Border.BackgroundProperty, "SubtleFillBrush");
-            rowBorder.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+            string title = st == ShiftType.AnnualLeave
+                ? LocalizationService.T(Lang, "YILLIK İZİN", "ANNUAL LEAVE")
+                : LocalizationService.GetShiftLabel(st, Lang, true, WorkingSettings);
 
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(165) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-            var previewPill = new Border
+            var pillBtn = new Border
             {
                 Background = new SolidColorBrush(activePreset.Bg),
                 BorderBrush = new SolidColorBrush(activePreset.Border),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(7),
-                Padding = new Thickness(10, 5, 10, 5),
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 10, 0)
+                BorderThickness = new Thickness(1.2),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(6, 7, 6, 7),
+                Margin = new Thickness(3),
+                Cursor = Cursors.Hand,
+                ToolTip = LocalizationService.T(Lang, "Renk seçmek için tıklayın", "Click to pick color")
             };
-            var previewStack = new StackPanel();
-            previewStack.Children.Add(new TextBlock
+
+            var stack = new StackPanel
             {
-                Text = LocalizationService.GetShiftLabel(st, Lang, false),
-                FontSize = 12,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            stack.Children.Add(new TextBlock
+            {
+                Text = title,
+                FontSize = 10.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(activePreset.Fg)
+                Foreground = new SolidColorBrush(activePreset.Fg),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
             });
-            previewStack.Children.Add(new TextBlock
+            stack.Children.Add(new TextBlock
             {
                 Text = Lang == AppLanguage.En ? activePreset.NameEn : activePreset.NameTr,
-                FontSize = 10,
+                FontSize = 9.5,
                 Foreground = new SolidColorBrush(activePreset.Fg),
-                Opacity = 0.88
+                Opacity = 0.85,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 1, 0, 0)
             });
-            previewPill.Child = previewStack;
-            Grid.SetColumn(previewPill, 0);
-            grid.Children.Add(previewPill);
 
-            var swatchesPanel = new WrapPanel
+            pillBtn.Child = stack;
+
+            var capturedType = st;
+            pillBtn.MouseLeftButtonUp += (_, _) => OpenColorPaletteFor(capturedType, pillBtn);
+
+            ColorPickersGrid.Children.Add(pillBtn);
+        }
+    }
+
+    private void OpenColorPaletteFor(ShiftType targetType, FrameworkElement anchor)
+    {
+        ColorPaletteSwatchesGrid.Children.Clear();
+        string currentKey = ShiftColorPalette.GetKeyForShift(targetType, WorkingSettings);
+
+        foreach (var preset in ShiftColorPalette.Presets)
+        {
+            bool isSelected = string.Equals(preset.Key, currentKey, StringComparison.OrdinalIgnoreCase);
+
+            var swatchBtn = new Border
             {
-                Orientation = Orientation.Horizontal,
+                Width = 24,
+                Height = 24,
+                CornerRadius = new CornerRadius(6),
+                Background = new SolidColorBrush(preset.Bg),
+                BorderBrush = isSelected
+                    ? new SolidColorBrush(Colors.White)
+                    : new SolidColorBrush(preset.Border),
+                BorderThickness = new Thickness(isSelected ? 2.2 : 1.2),
+                Margin = new Thickness(2.5),
+                Cursor = Cursors.Hand,
+                ToolTip = Lang == AppLanguage.En ? preset.NameEn : preset.NameTr
+            };
+
+            swatchBtn.Child = new Border
+            {
+                Width = 10,
+                Height = 10,
+                CornerRadius = new CornerRadius(5),
+                Background = new SolidColorBrush(preset.Fg),
+                HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
 
-            foreach (var preset in ShiftColorPalette.Presets)
+            var capturedKey = preset.Key;
+            swatchBtn.MouseLeftButtonUp += (_, _) =>
             {
-                bool isSelected = string.Equals(preset.Key, activePreset.Key, StringComparison.OrdinalIgnoreCase);
+                SetColorKey(targetType, capturedKey);
+                ColorPalettePopup.IsOpen = false;
+                BuildColorPickers();
+                UpdateWorkHourLabelColors();
+            };
 
-                var swatchBtn = new Border
-                {
-                    Width = 24,
-                    Height = 24,
-                    CornerRadius = new CornerRadius(6),
-                    Background = new SolidColorBrush(preset.Bg),
-                    BorderBrush = isSelected
-                        ? new SolidColorBrush(Colors.White)
-                        : new SolidColorBrush(preset.Border),
-                    BorderThickness = new Thickness(isSelected ? 2.2 : 1.2),
-                    Margin = new Thickness(0, 2, 5, 2),
-                    Cursor = Cursors.Hand,
-                    ToolTip = Lang == AppLanguage.En ? preset.NameEn : preset.NameTr
-                };
-
-                var dot = new Border
-                {
-                    Width = 10,
-                    Height = 10,
-                    CornerRadius = new CornerRadius(5),
-                    Background = new SolidColorBrush(preset.Fg),
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-                swatchBtn.Child = dot;
-
-                var capturedType = st;
-                var capturedKey = preset.Key;
-                swatchBtn.MouseLeftButtonUp += (_, _) =>
-                {
-                    SetColorKey(capturedType, capturedKey);
-                    BuildColorPickers();
-                    UpdateWorkHourLabelColors();
-                };
-
-                swatchesPanel.Children.Add(swatchBtn);
-            }
-
-            Grid.SetColumn(swatchesPanel, 1);
-            grid.Children.Add(swatchesPanel);
-
-            rowBorder.Child = grid;
-            ColorPickersPanel.Children.Add(rowBorder);
+            ColorPaletteSwatchesGrid.Children.Add(swatchBtn);
         }
+
+        ColorPalettePopup.PlacementTarget = anchor;
+        ColorPalettePopup.IsOpen = true;
     }
 
     private void SetColorKey(ShiftType st, string key)
@@ -254,36 +292,117 @@ public partial class CustomizeWindow : Window
             case ShiftType.Morning: WorkingSettings.MorningColorKey = key; break;
             case ShiftType.Mid: WorkingSettings.MidColorKey = key; break;
             case ShiftType.Evening: WorkingSettings.EveningColorKey = key; break;
+            case ShiftType.Night: WorkingSettings.NightColorKey = key; break;
             case ShiftType.Full: WorkingSettings.FullColorKey = key; break;
+            case ShiftType.Overtime: WorkingSettings.OvertimeColorKey = key; break;
             case ShiftType.Off: WorkingSettings.OffColorKey = key; break;
+            case ShiftType.AnnualLeave: WorkingSettings.AnnualLeaveColorKey = key; break;
+            case ShiftType.PaidLeave: WorkingSettings.PaidLeaveColorKey = key; break;
+            case ShiftType.UnpaidLeave: WorkingSettings.UnpaidLeaveColorKey = key; break;
         }
     }
 
     private void PopulateDropdowns()
     {
-        var hourItems = WeekDateHelper.ValidHours.Select(h => $"{h:00}").ToList();
+        var hourItems = WeekDateHelper.AllHours.Select(h => $"{h:00}").ToList();
         var minItems = WeekDateHelper.ValidMinutes.Select(m => $"{m:00}").ToList();
 
         foreach (var cmb in new[]
                  {
                      CmbMorningStartH, CmbMorningEndH, CmbMidStartH, CmbMidEndH,
-                     CmbEveningStartH, CmbEveningEndH, CmbFullStartH, CmbFullEndH
+                     CmbEveningStartH, CmbEveningEndH, CmbNightStartH, CmbNightEndH,
+                     CmbFullStartH, CmbFullEndH, CmbOvertimeStartH, CmbOvertimeEndH
                  })
             cmb.ItemsSource = hourItems;
 
         foreach (var cmb in new[]
                  {
                      CmbMorningStartM, CmbMorningEndM, CmbMidStartM, CmbMidEndM,
-                     CmbEveningStartM, CmbEveningEndM, CmbFullStartM, CmbFullEndM
+                     CmbEveningStartM, CmbEveningEndM, CmbNightStartM, CmbNightEndM,
+                     CmbFullStartM, CmbFullEndM, CmbOvertimeStartM, CmbOvertimeEndM
                  })
             cmb.ItemsSource = minItems;
 
         int teamCount = Math.Clamp(_people.Count, 3, 30);
-        int maxMorning = Math.Max(1, teamCount - 1);
-        int maxMid = Math.Max(1, teamCount - 1);
+        var countList = Enumerable.Range(0, teamCount + 1).ToList();
 
-        CmbDailyMorning.ItemsSource = Enumerable.Range(1, maxMorning).ToList();
-        CmbDailyMid.ItemsSource = Enumerable.Range(0, maxMid + 1).ToList();
+        CmbDailyMorning.ItemsSource = countList;
+        CmbDailyMid.ItemsSource = countList;
+        CmbDailyEvening.ItemsSource = countList;
+        CmbDailyNight.ItemsSource = countList;
+        CmbDailyFull.ItemsSource = countList;
+        CmbDailyOvertime.ItemsSource = countList;
+    }
+
+    private void RefreshOverflowShiftCombo()
+    {
+        if (CmbOverflowShift == null) return;
+        bool prev = _isInitializing;
+        _isInitializing = true;
+
+        var types = new[] { ShiftType.Evening, ShiftType.Mid, ShiftType.Morning, ShiftType.Night, ShiftType.Overtime };
+        CmbOverflowShift.Items.Clear();
+        int selIdx = 0;
+        for (int i = 0; i < types.Length; i++)
+        {
+            CmbOverflowShift.Items.Add(LocalizationService.GetShiftLabel(types[i], Lang, false, WorkingSettings));
+            if (types[i] == WorkingSettings.OverflowShiftType)
+                selIdx = i;
+        }
+        CmbOverflowShift.SelectedIndex = selIdx;
+        _isInitializing = prev;
+    }
+
+    private void RefreshConsecutiveCombos()
+    {
+        if (CmbMaxConsecMorning == null || CmbMaxConsecEvening == null) return;
+        bool prev = _isInitializing;
+        _isInitializing = true;
+
+        string unlimited = LocalizationService.T(Lang, "Sınırsız", "Unlimited");
+        string dayWord = LocalizationService.T(Lang, "gün", "days");
+        var options = new[] { unlimited, $"2 {dayWord}", $"3 {dayWord}", $"4 {dayWord}", $"5 {dayWord}" };
+
+        CmbMaxConsecMorning.ItemsSource = options;
+        CmbMaxConsecEvening.ItemsSource = options;
+
+        CmbMaxConsecMorning.SelectedIndex = WorkingSettings.MaxConsecutiveMorning switch
+        {
+            2 => 1,
+            3 => 2,
+            4 => 3,
+            5 => 4,
+            _ => 0
+        };
+        CmbMaxConsecEvening.SelectedIndex = WorkingSettings.MaxConsecutiveEvening switch
+        {
+            2 => 1,
+            3 => 2,
+            4 => 3,
+            5 => 4,
+            _ => 0
+        };
+
+        _isInitializing = prev;
+    }
+
+    private void RefreshMandatoryShiftCombo()
+    {
+        if (CmbMandatoryShift == null) return;
+        bool prev = _isInitializing;
+        _isInitializing = true;
+
+        var types = new[] { ShiftType.Morning, ShiftType.Mid, ShiftType.Evening, ShiftType.Night, ShiftType.Full };
+        CmbMandatoryShift.Items.Clear();
+        int selIdx = 0;
+        for (int i = 0; i < types.Length; i++)
+        {
+            CmbMandatoryShift.Items.Add(LocalizationService.GetShiftLabel(types[i], Lang, false, WorkingSettings));
+            if (types[i] == WorkingSettings.MandatoryShiftType)
+                selIdx = i;
+        }
+        CmbMandatoryShift.SelectedIndex = selIdx;
+        _isInitializing = prev;
     }
 
     private void LoadValuesToDropdowns()
@@ -291,33 +410,76 @@ public partial class CustomizeWindow : Window
         SetTimeCombo(WorkingSettings.MorningTime, CmbMorningStartH, CmbMorningStartM, CmbMorningEndH, CmbMorningEndM);
         SetTimeCombo(WorkingSettings.MidTime, CmbMidStartH, CmbMidStartM, CmbMidEndH, CmbMidEndM);
         SetTimeCombo(WorkingSettings.EveningTime, CmbEveningStartH, CmbEveningStartM, CmbEveningEndH, CmbEveningEndM);
+        SetTimeCombo(WorkingSettings.NightTime, CmbNightStartH, CmbNightStartM, CmbNightEndH, CmbNightEndM);
         SetTimeCombo(WorkingSettings.FullTime, CmbFullStartH, CmbFullStartM, CmbFullEndH, CmbFullEndM);
+        SetTimeCombo(WorkingSettings.OvertimeTime, CmbOvertimeStartH, CmbOvertimeStartM, CmbOvertimeEndH, CmbOvertimeEndM);
+
+        TxtCustomMorning.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomMorningLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.Morning, Lang, true)
+            : WorkingSettings.CustomMorningLabel;
+        TxtCustomMid.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomMidLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.Mid, Lang, true)
+            : WorkingSettings.CustomMidLabel;
+        TxtCustomEvening.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomEveningLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.Evening, Lang, true)
+            : WorkingSettings.CustomEveningLabel;
+        TxtCustomNight.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomNightLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.Night, Lang, true)
+            : WorkingSettings.CustomNightLabel;
+        TxtCustomFull.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomFullLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.Full, Lang, true)
+            : WorkingSettings.CustomFullLabel;
+        TxtCustomOvertime.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomOvertimeLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.Overtime, Lang, true)
+            : WorkingSettings.CustomOvertimeLabel;
+        TxtCustomOff.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomOffLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.Off, Lang, true)
+            : WorkingSettings.CustomOffLabel;
+        TxtCustomAnnual.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomAnnualLeaveLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.AnnualLeave, Lang, true)
+            : WorkingSettings.CustomAnnualLeaveLabel;
+        TxtCustomPaid.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomPaidLeaveLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.PaidLeave, Lang, true)
+            : WorkingSettings.CustomPaidLeaveLabel;
+        TxtCustomUnpaid.Text = string.IsNullOrWhiteSpace(WorkingSettings.CustomUnpaidLeaveLabel)
+            ? LocalizationService.GetShiftLabel(ShiftType.UnpaidLeave, Lang, true)
+            : WorkingSettings.CustomUnpaidLeaveLabel;
 
         int teamCount = Math.Clamp(_people.Count, 3, 30);
-        WorkingSettings.DailyMorningCount = Math.Clamp(WorkingSettings.DailyMorningCount, 1, Math.Max(1, teamCount - 1));
-        WorkingSettings.DailyMidCount = Math.Clamp(WorkingSettings.DailyMidCount, 0, Math.Max(1, teamCount - 1));
+        WorkingSettings.DailyMorningCount = Math.Clamp(WorkingSettings.DailyMorningCount, 0, teamCount);
+        WorkingSettings.DailyMidCount = Math.Clamp(WorkingSettings.DailyMidCount, 0, teamCount);
+        WorkingSettings.DailyEveningCount = Math.Clamp(WorkingSettings.DailyEveningCount, 0, teamCount);
+        WorkingSettings.DailyNightCount = Math.Clamp(WorkingSettings.DailyNightCount, 0, teamCount);
+        WorkingSettings.DailyFullCount = Math.Clamp(WorkingSettings.DailyFullCount, 0, teamCount);
+        WorkingSettings.DailyOvertimeCount = Math.Clamp(WorkingSettings.DailyOvertimeCount, 0, teamCount);
 
         CmbDailyMorning.SelectedItem = WorkingSettings.DailyMorningCount;
         CmbDailyMid.SelectedItem = WorkingSettings.DailyMidCount;
+        CmbDailyEvening.SelectedItem = WorkingSettings.DailyEveningCount;
+        CmbDailyNight.SelectedItem = WorkingSettings.DailyNightCount;
+        CmbDailyFull.SelectedItem = WorkingSettings.DailyFullCount;
+        CmbDailyOvertime.SelectedItem = WorkingSettings.DailyOvertimeCount;
+        RefreshMandatoryShiftCombo();
+        RefreshOverflowShiftCombo();
+        RefreshConsecutiveCombos();
         CmbExportFormat.SelectedIndex = (int)WorkingSettings.ExportFormat;
     }
 
     private void BuildFullDaySelectors()
     {
-        FullDaysPanel.Children.Clear();
-        WorkingSettings.FullPersonIdByDay = CustomizationSettings.NormalizeFullList(WorkingSettings.FullPersonIdByDay);
+        WorkingSettings.FullPersonIdsByDay = CustomizationSettings.NormalizeMultiDayLists(WorkingSettings.FullPersonIdsByDay);
+        BuildMultiDaySelectors(FullDaysPanel, WorkingSettings.FullPersonIdsByDay, LocalizationService.T(Lang, "— Full Yok —", "— None —"));
+    }
 
-        var options = new List<FullDayOption>
-        {
-            new() { PersonId = null, DisplayName = LocalizationService.T(Lang, "— Full Yok —", "— None —") }
-        };
-        foreach (var p in _people)
-        {
-            string label = string.IsNullOrWhiteSpace(p.Name)
-                ? LocalizationService.T(Lang, "(İsimsiz Kişi)", "(Unnamed)")
-                : p.Name.Trim();
-            options.Add(new FullDayOption { PersonId = p.Id, DisplayName = label });
-        }
+    private void BuildOvertimeDaySelectors()
+    {
+        WorkingSettings.OvertimePersonIdsByDay = CustomizationSettings.NormalizeMultiDayLists(WorkingSettings.OvertimePersonIdsByDay);
+        BuildMultiDaySelectors(OvertimeDaysPanel, WorkingSettings.OvertimePersonIdsByDay, LocalizationService.T(Lang, "— Mesai Yok —", "— None —"));
+    }
+
+    private void BuildMultiDaySelectors(StackPanel targetPanel, List<List<string>> selectedByDay, string emptyLabel)
+    {
+        targetPanel.Children.Clear();
 
         for (int d = 0; d < 7; d++)
         {
@@ -336,27 +498,85 @@ public partial class CustomizeWindow : Window
             Grid.SetColumn(dayText, 0);
             rowGrid.Children.Add(dayText);
 
-            var cmb = new ComboBox
+            var btn = new Button
             {
-                ItemsSource = options,
-                DisplayMemberPath = nameof(FullDayOption.DisplayName)
+                Height = 29,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(10, 4, 10, 4),
+                Style = (Style)FindResource("SecondaryButton"),
+                Content = FormatSelectedPeopleSummary(selectedByDay[dayIndex], emptyLabel)
             };
 
-            string? selectedId = WorkingSettings.FullPersonIdByDay[dayIndex];
-            var match = options.FirstOrDefault(o => string.Equals(o.PersonId, selectedId, StringComparison.Ordinal)) ?? options[0];
-            cmb.SelectedItem = match;
-
-            cmb.SelectionChanged += (_, _) =>
+            btn.Click += (_, _) =>
             {
-                if (_isInitializing) return;
-                if (cmb.SelectedItem is FullDayOption opt)
-                    WorkingSettings.FullPersonIdByDay[dayIndex] = opt.PersonId;
+                var popup = new System.Windows.Controls.Primitives.Popup
+                {
+                    PlacementTarget = btn,
+                    Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+                    VerticalOffset = 4,
+                    StaysOpen = false,
+                    AllowsTransparency = true
+                };
+
+                var card = new Border
+                {
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(9),
+                    Padding = new Thickness(10, 8, 10, 8),
+                    MinWidth = Math.Max(200, btn.ActualWidth)
+                };
+                card.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+                card.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+
+                var listStack = new StackPanel();
+                foreach (var p in _people)
+                {
+                    string pName = string.IsNullOrWhiteSpace(p.Name)
+                        ? LocalizationService.T(Lang, "(İsimsiz)", "(Unnamed)")
+                        : p.Name.Trim();
+                    var chk = new CheckBox
+                    {
+                        Content = pName,
+                        IsChecked = selectedByDay[dayIndex].Contains(p.Id),
+                        Margin = new Thickness(0, 2, 0, 3)
+                    };
+                    string capturedId = p.Id;
+                    chk.Checked += (_, _) =>
+                    {
+                        if (!selectedByDay[dayIndex].Contains(capturedId))
+                            selectedByDay[dayIndex].Add(capturedId);
+                        btn.Content = FormatSelectedPeopleSummary(selectedByDay[dayIndex], emptyLabel);
+                    };
+                    chk.Unchecked += (_, _) =>
+                    {
+                        selectedByDay[dayIndex].Remove(capturedId);
+                        btn.Content = FormatSelectedPeopleSummary(selectedByDay[dayIndex], emptyLabel);
+                    };
+                    listStack.Children.Add(chk);
+                }
+
+                card.Child = new ScrollViewer { MaxHeight = 210, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = listStack };
+                popup.Child = card;
+                popup.IsOpen = true;
             };
 
-            Grid.SetColumn(cmb, 1);
-            rowGrid.Children.Add(cmb);
-            FullDaysPanel.Children.Add(rowGrid);
+            Grid.SetColumn(btn, 1);
+            rowGrid.Children.Add(btn);
+            targetPanel.Children.Add(rowGrid);
         }
+    }
+
+    private string FormatSelectedPeopleSummary(List<string> ids, string emptyLabel)
+    {
+        if (ids == null || ids.Count == 0) return emptyLabel;
+        var names = ids
+            .Select(id => _people.FirstOrDefault(p => p.Id == id)?.Name)
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Select(n => n!.Trim())
+            .ToList();
+        if (names.Count == 0) return emptyLabel;
+        if (names.Count <= 2) return string.Join(", ", names);
+        return LocalizationService.T(Lang, $"{names.Count} kişi: {names[0]}, {names[1]}...", $"{names.Count} staff: {names[0]}, {names[1]}...");
     }
 
     private void SectionToggle_Changed(object sender, RoutedEventArgs e)
@@ -369,9 +589,9 @@ public partial class CustomizeWindow : Window
 
     private static void SetTimeCombo(ShiftTimeRange tr, ComboBox sh, ComboBox sm, ComboBox eh, ComboBox em)
     {
-        sh.SelectedItem = $"{Math.Clamp(tr.StartHour, 7, 22):00}";
+        sh.SelectedItem = $"{Math.Clamp(tr.StartHour, 0, 23):00}";
         sm.SelectedItem = $"{NormalizeMinute(tr.StartMinute):00}";
-        eh.SelectedItem = $"{Math.Clamp(tr.EndHour, 7, 22):00}";
+        eh.SelectedItem = $"{Math.Clamp(tr.EndHour, 0, 23):00}";
         em.SelectedItem = $"{NormalizeMinute(tr.EndMinute):00}";
     }
 
@@ -392,7 +612,58 @@ public partial class CustomizeWindow : Window
         ReadTimeCombo(WorkingSettings.MorningTime, CmbMorningStartH, CmbMorningStartM, CmbMorningEndH, CmbMorningEndM);
         ReadTimeCombo(WorkingSettings.MidTime, CmbMidStartH, CmbMidStartM, CmbMidEndH, CmbMidEndM);
         ReadTimeCombo(WorkingSettings.EveningTime, CmbEveningStartH, CmbEveningStartM, CmbEveningEndH, CmbEveningEndM);
+        ReadTimeCombo(WorkingSettings.NightTime, CmbNightStartH, CmbNightStartM, CmbNightEndH, CmbNightEndM);
         ReadTimeCombo(WorkingSettings.FullTime, CmbFullStartH, CmbFullStartM, CmbFullEndH, CmbFullEndM);
+        ReadTimeCombo(WorkingSettings.OvertimeTime, CmbOvertimeStartH, CmbOvertimeStartM, CmbOvertimeEndH, CmbOvertimeEndM);
+    }
+
+    private void CustomLabel_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        string mDef = LocalizationService.GetShiftLabel(ShiftType.Morning, Lang, true);
+        string midDef = LocalizationService.GetShiftLabel(ShiftType.Mid, Lang, true);
+        string eDef = LocalizationService.GetShiftLabel(ShiftType.Evening, Lang, true);
+        string nDef = LocalizationService.GetShiftLabel(ShiftType.Night, Lang, true);
+        string fDef = LocalizationService.GetShiftLabel(ShiftType.Full, Lang, true);
+
+        string mVal = TxtCustomMorning.Text.Trim();
+        string midVal = TxtCustomMid.Text.Trim();
+        string eVal = TxtCustomEvening.Text.Trim();
+        string nVal = TxtCustomNight.Text.Trim();
+        string fVal = TxtCustomFull.Text.Trim();
+        string otVal = TxtCustomOvertime.Text.Trim();
+        string offVal = TxtCustomOff.Text.Trim();
+        string annVal = TxtCustomAnnual.Text.Trim();
+        string paidVal = TxtCustomPaid.Text.Trim();
+        string unpVal = TxtCustomUnpaid.Text.Trim();
+
+        WorkingSettings.CustomMorningLabel = string.Equals(mVal, mDef, StringComparison.OrdinalIgnoreCase) ? string.Empty : mVal;
+        WorkingSettings.CustomMidLabel = string.Equals(midVal, midDef, StringComparison.OrdinalIgnoreCase) ? string.Empty : midVal;
+        WorkingSettings.CustomEveningLabel = string.Equals(eVal, eDef, StringComparison.OrdinalIgnoreCase) ? string.Empty : eVal;
+        WorkingSettings.CustomNightLabel = string.Equals(nVal, nDef, StringComparison.OrdinalIgnoreCase) ? string.Empty : nVal;
+        WorkingSettings.CustomFullLabel = string.Equals(fVal, fDef, StringComparison.OrdinalIgnoreCase) ? string.Empty : fVal;
+        WorkingSettings.CustomOvertimeLabel = string.Equals(otVal, LocalizationService.GetShiftLabel(ShiftType.Overtime, Lang, true), StringComparison.OrdinalIgnoreCase) ? string.Empty : otVal;
+        WorkingSettings.CustomOffLabel = string.Equals(offVal, LocalizationService.GetShiftLabel(ShiftType.Off, Lang, true), StringComparison.OrdinalIgnoreCase) ? string.Empty : offVal;
+        WorkingSettings.CustomAnnualLeaveLabel = string.Equals(annVal, LocalizationService.GetShiftLabel(ShiftType.AnnualLeave, Lang, true), StringComparison.OrdinalIgnoreCase) ? string.Empty : annVal;
+        WorkingSettings.CustomPaidLeaveLabel = string.Equals(paidVal, LocalizationService.GetShiftLabel(ShiftType.PaidLeave, Lang, true), StringComparison.OrdinalIgnoreCase) ? string.Empty : paidVal;
+        WorkingSettings.CustomUnpaidLeaveLabel = string.Equals(unpVal, LocalizationService.GetShiftLabel(ShiftType.UnpaidLeave, Lang, true), StringComparison.OrdinalIgnoreCase) ? string.Empty : unpVal;
+
+        BuildColorPickers();
+        RefreshMandatoryShiftCombo();
+        RefreshOverflowShiftCombo();
+        LblMorning.Text = LocalizationService.GetShiftLabel(ShiftType.Morning, Lang, false, WorkingSettings) + ":";
+        LblMid.Text = LocalizationService.GetShiftLabel(ShiftType.Mid, Lang, false, WorkingSettings) + ":";
+        LblEvening.Text = LocalizationService.GetShiftLabel(ShiftType.Evening, Lang, false, WorkingSettings) + ":";
+        LblNight.Text = LocalizationService.GetShiftLabel(ShiftType.Night, Lang, false, WorkingSettings) + ":";
+        LblFull.Text = LocalizationService.GetShiftLabel(ShiftType.Full, Lang, false, WorkingSettings) + ":";
+        LblOvertime.Text = LocalizationService.GetShiftLabel(ShiftType.Overtime, Lang, false, WorkingSettings) + ":";
+        LblDailyMorning.Text = LblMorning.Text;
+        LblDailyMid.Text = LblMid.Text;
+        LblDailyEvening.Text = LblEvening.Text;
+        LblDailyNight.Text = LblNight.Text;
+        LblDailyFull.Text = LblFull.Text;
+        LblDailyOvertime.Text = LblOvertime.Text;
     }
 
     private void CmbRandomScope_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -407,6 +678,31 @@ public partial class CustomizeWindow : Window
         if (_isInitializing) return;
         if (CmbDailyMorning.SelectedItem is int m) WorkingSettings.DailyMorningCount = m;
         if (CmbDailyMid.SelectedItem is int mid) WorkingSettings.DailyMidCount = mid;
+        if (CmbDailyEvening.SelectedItem is int ev) WorkingSettings.DailyEveningCount = ev;
+        if (CmbDailyNight.SelectedItem is int ng) WorkingSettings.DailyNightCount = ng;
+        if (CmbDailyFull.SelectedItem is int fl) WorkingSettings.DailyFullCount = fl;
+        if (CmbDailyOvertime.SelectedItem is int ot) WorkingSettings.DailyOvertimeCount = ot;
+    }
+
+    private void CmbMandatoryShift_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || CmbMandatoryShift.SelectedIndex < 0) return;
+        var types = new[] { ShiftType.Morning, ShiftType.Mid, ShiftType.Evening, ShiftType.Night, ShiftType.Full };
+        WorkingSettings.MandatoryShiftType = types[Math.Clamp(CmbMandatoryShift.SelectedIndex, 0, types.Length - 1)];
+    }
+
+    private void CmbOverflowShift_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || CmbOverflowShift.SelectedIndex < 0) return;
+        var types = new[] { ShiftType.Evening, ShiftType.Mid, ShiftType.Morning, ShiftType.Night, ShiftType.Overtime };
+        WorkingSettings.OverflowShiftType = types[Math.Clamp(CmbOverflowShift.SelectedIndex, 0, types.Length - 1)];
+    }
+
+    private void CmbConsecChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing) return;
+        WorkingSettings.MaxConsecutiveMorning = CmbMaxConsecMorning.SelectedIndex switch { 1 => 2, 2 => 3, 3 => 4, 4 => 5, _ => 0 };
+        WorkingSettings.MaxConsecutiveEvening = CmbMaxConsecEvening.SelectedIndex switch { 1 => 2, 2 => 3, 3 => 4, 4 => 5, _ => 0 };
     }
 
     private void CmbExportFormat_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -419,8 +715,17 @@ public partial class CustomizeWindow : Window
     private void BtnClearFullSelections_Click(object sender, RoutedEventArgs e)
     {
         WorkingSettings.FullPersonIdByDay = CustomizationSettings.NormalizeFullList(null);
+        WorkingSettings.FullPersonIdsByDay = CustomizationSettings.CreateEmptyDayPersonLists();
         _isInitializing = true;
         BuildFullDaySelectors();
+        _isInitializing = false;
+    }
+
+    private void BtnClearOvertimeSelections_Click(object sender, RoutedEventArgs e)
+    {
+        WorkingSettings.OvertimePersonIdsByDay = CustomizationSettings.CreateEmptyDayPersonLists();
+        _isInitializing = true;
+        BuildOvertimeDaySelectors();
         _isInitializing = false;
     }
 
@@ -438,6 +743,7 @@ public partial class CustomizeWindow : Window
         ApplyLanguage();
         BuildColorPickers();
         BuildFullDaySelectors();
+        BuildOvertimeDaySelectors();
         _isInitializing = false;
         SectionsStack.InvalidateMeasure();
         UpdateLayout();
@@ -457,17 +763,9 @@ public partial class CustomizeWindow : Window
 
     private void BtnGitHubInfo_Click(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "https://github.com/c4brky/shift-maker",
-                UseShellExecute = true
-            });
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, "SHIFT MAKER", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        var dlg = new InfoWindow(Lang, _latestUpdateCheck) { Owner = this };
+        dlg.ShowDialog();
+        if (dlg.LatestResult != null)
+            _latestUpdateCheck = dlg.LatestResult;
     }
 }

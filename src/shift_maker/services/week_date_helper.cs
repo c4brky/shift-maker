@@ -9,6 +9,7 @@ namespace ShiftMaker.Services;
 public static class WeekDateHelper
 {
     public static readonly int[] ValidHours = Enumerable.Range(7, 16).ToArray(); // 07..22
+    public static readonly int[] AllHours = Enumerable.Range(0, 24).ToArray();   // 00..23
     public static readonly int[] ValidMinutes = { 0, 15, 30, 45 };
 
     public static DateTime GetMonday(DateTime date)
@@ -23,16 +24,29 @@ public static class WeekDateHelper
     /// <summary>
     /// Formats week label e.g. "2026 - 11.23/11.29" or "2026 - 11.30/12.06".
     /// </summary>
-    public static string GetWeekDisplayLabel(DateTime startDate)
+    public static string GetWeekDisplayLabel(DateTime startDate, AppLanguage lang = AppLanguage.Tr)
     {
         var start = startDate.Date;
         var end = start.AddDays(6);
 
-        if (start.Year == end.Year)
-            return $"{start:yyyy} - {start:MM}.{start:dd}/{end:MM}.{end:dd}";
+        if (lang == AppLanguage.En)
+        {
+            if (start.Year == end.Year)
+                return $"{start:yyyy} - {start:MM}/{start:dd}–{end:MM}/{end:dd}";
+            return $"{start:MM}/{start:dd}/{start:yyyy} – {end:MM}/{end:dd}/{end:yyyy}";
+        }
 
-        return $"{start:yyyy}.{start:MM}.{start:dd}/{end:yyyy}.{end:MM}.{end:dd}";
+        if (start.Year == end.Year)
+            return $"{start:yyyy} - {start:dd}.{start:MM}/{end:dd}.{end:MM}";
+
+        return $"{start:dd}.{start:MM}.{start:yyyy}/{end:dd}.{end:MM}.{end:yyyy}";
     }
+
+    public static string FormatShortDate(DateTime date, AppLanguage lang) =>
+        lang == AppLanguage.En ? $"{date:MM/dd}" : $"{date:dd.MM}";
+
+    public static string FormatFullDate(DateTime date, AppLanguage lang) =>
+        lang == AppLanguage.En ? $"{date:MM/dd/yyyy}" : $"{date:dd.MM.yyyy}";
 
     /// <summary>
     /// Formats a Windows-safe file base name e.g. "2026 - 11.23-11.29".
@@ -57,6 +71,7 @@ public static class WeekDateHelper
     {
         var date = startDate.Date.AddDays(dayOffset);
         string dayName = LocalizationService.GetDayName(date.DayOfWeek, lang);
-        return $"{dayName}\n{date:dd.MM}";
+        string dateStr = lang == AppLanguage.En ? $"{date:MM/dd}" : $"{date:dd.MM}";
+        return $"{dayName}\n{dateStr}";
     }
 }

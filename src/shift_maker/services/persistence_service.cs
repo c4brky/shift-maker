@@ -120,14 +120,28 @@ public class PersistenceService
         state.Settings.MorningTime ??= new ShiftTimeRange { StartHour = 9, StartMinute = 0, EndHour = 18, EndMinute = 0 };
         state.Settings.MidTime ??= new ShiftTimeRange { StartHour = 11, StartMinute = 0, EndHour = 20, EndMinute = 0 };
         state.Settings.EveningTime ??= new ShiftTimeRange { StartHour = 13, StartMinute = 0, EndHour = 22, EndMinute = 0 };
+        state.Settings.NightTime ??= new ShiftTimeRange { StartHour = 22, StartMinute = 0, EndHour = 6, EndMinute = 0 };
         state.Settings.FullTime ??= new ShiftTimeRange { StartHour = 9, StartMinute = 0, EndHour = 22, EndMinute = 0 };
+        state.Settings.OvertimeTime ??= new ShiftTimeRange { StartHour = 9, StartMinute = 0, EndHour = 18, EndMinute = 0 };
         state.Settings.FullPersonIdByDay = CustomizationSettings.NormalizeFullList(state.Settings.FullPersonIdByDay);
+        state.Settings.FullPersonIdsByDay = CustomizationSettings.NormalizeMultiDayLists(state.Settings.FullPersonIdsByDay);
+        for (int d = 0; d < 7; d++)
+        {
+            if (state.Settings.FullPersonIdsByDay[d].Count == 0 && !string.IsNullOrWhiteSpace(state.Settings.FullPersonIdByDay[d]))
+                state.Settings.FullPersonIdsByDay[d].Add(state.Settings.FullPersonIdByDay[d]!);
+        }
+        state.Settings.OvertimePersonIdsByDay = CustomizationSettings.NormalizeMultiDayLists(state.Settings.OvertimePersonIdsByDay);
 
         if (string.IsNullOrWhiteSpace(state.Settings.MorningColorKey)) state.Settings.MorningColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.Morning);
         if (string.IsNullOrWhiteSpace(state.Settings.MidColorKey)) state.Settings.MidColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.Mid);
         if (string.IsNullOrWhiteSpace(state.Settings.EveningColorKey)) state.Settings.EveningColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.Evening);
+        if (string.IsNullOrWhiteSpace(state.Settings.NightColorKey)) state.Settings.NightColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.Night);
         if (string.IsNullOrWhiteSpace(state.Settings.FullColorKey)) state.Settings.FullColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.Full);
+        if (string.IsNullOrWhiteSpace(state.Settings.OvertimeColorKey)) state.Settings.OvertimeColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.Overtime);
         if (string.IsNullOrWhiteSpace(state.Settings.OffColorKey)) state.Settings.OffColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.Off);
+        if (string.IsNullOrWhiteSpace(state.Settings.AnnualLeaveColorKey)) state.Settings.AnnualLeaveColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.AnnualLeave);
+        if (string.IsNullOrWhiteSpace(state.Settings.PaidLeaveColorKey)) state.Settings.PaidLeaveColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.PaidLeave);
+        if (string.IsNullOrWhiteSpace(state.Settings.UnpaidLeaveColorKey)) state.Settings.UnpaidLeaveColorKey = ShiftColorPalette.GetDefaultKey(ShiftType.UnpaidLeave);
 
         state.People ??= new List<PersonConfig>();
         while (state.People.Count < 3)

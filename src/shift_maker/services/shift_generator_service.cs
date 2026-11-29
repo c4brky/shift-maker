@@ -66,6 +66,40 @@ public class ShiftGeneratorService
             };
         }
 
+        foreach (var p in people)
+        {
+            if (p.IsSpecialLeaveMode && (!p.LeaveRangeStart.HasValue || !p.LeaveRangeEnd.HasValue || p.LeaveRangeEnd.Value < p.LeaveRangeStart.Value))
+            {
+                string pName = string.IsNullOrWhiteSpace(p.Name) ? "-" : p.Name.Trim();
+                return new ShiftGenerationResult
+                {
+                    Success = false,
+                    ErrorMessage = LocalizationService.T(
+                        lang,
+                        $"'{pName}' için özel izin türü seçildi ancak geçerli bir tarih aralığı belirlenmedi.",
+                        $"Special leave mode selected for '{pName}', but no valid date range was set.")
+                };
+            }
+        }
+
+        var specialLeaves = new ShiftType?[people.Count, 7];
+        var specialLeaveCountByPerson = new int[people.Count];
+        for (int p = 0; p < people.Count; p++)
+        {
+            if (!people[p].IsSpecialLeaveMode) continue;
+            var specialType = people[p].GetSpecialLeaveShiftType();
+            if (!specialType.HasValue) continue;
+
+            for (int d = 0; d < 7; d++)
+            {
+                if (people[p].IsDateInSpecialLeave(weekStart.AddDays(d)))
+                {
+                    specialLeaves[p, d] = specialType.Value;
+                    specialLeaveCountByPerson[p]++;
+                }
+            }
+        }
+
         if (!settings.BulkLastDayLeave && !settings.NoLeaveForAll && !settings.AllowLeaveOverlap)
         {
             var manualOverlap = people
@@ -87,61 +121,129 @@ public class ShiftGeneratorService
             }
         }
 
-        var fullPersonByDay = new int?[7];
+        var fullGrid = new bool[people.Count, 7];
         var fullDaysForPerson = Enumerable.Range(0, people.Count).Select(_ => new HashSet<int>()).ToArray();
+        var overtimeGrid = new bool[people.Count, 7];
         bool hasAnyFull = false;
 
         if (settings.EnableFullShifts)
         {
-            var normalizedFullIds = CustomizationSettings.NormalizeFullList(settings.FullPersonIdByDay);
+            var multiFull = CustomizationSettings.NormalizeMultiDayLists(settings.FullPersonIdsByDay);
+            var legacyFull = CustomizationSettings.NormalizeFullList(settings.FullPersonIdByDay);
+
             for (int d = 0; d < 7; d++)
             {
-                string? targetId = normalizedFullIds[d];
-                if (string.IsNullOrWhiteSpace(targetId)) continue;
+                var ids = multiFull[d].Count > 0
+                    ? multiFull[d]
+                    : (!string.IsNullOrWhiteSpace(legacyFull[d]) ? new List<string> { legacyFull[d]! } : new List<string>());
 
-                int pIdx = -1;
-                for (int i = 0; i < people.Count; i++)
+                foreach (string targetId in ids)
                 {
-                    if (string.Equals(people[i].Id, targetId, StringComparison.Ordinal))
+                    int pIdx = -1;
+                    for (int i = 0; i < people.Count; i++)
                     {
-                        pIdx = i;
-                        break;
+                        if (string.Equals(people[i].Id, targetId, StringComparison.Ordinal))
+                        {
+                            pIdx = i;
+                            break;
+                        }
                     }
+
+                    if (pIdx < 0) continue;
+
+                    if (!settings.NoLeaveForAll)
+                    {
+                        string dayName = WeekDateHelper.GetDayName(weekStart, d, lang);
+                        if (settings.BulkLastDayLeave && d == 6)
+                        {
+                            return new ShiftGenerationResult
+                            {
+                                Success = false,
+                                ErrorMessage = LocalizationService.T(
+                                    lang,
+                                    $"Çakışma: '{trimmedNames[pIdx]}' {dayName} günü hem Toplu İzinli hem Full seçilmiş.",
+                                    $"Conflict: '{trimmedNames[pIdx]}' has both Bulk Leave and Full Shift on {dayName}.")
+                            };
+                        }
+
+                        if (!settings.BulkLastDayLeave && people[pIdx].LeaveMode == LeaveMode.FixedDay && people[pIdx].SelectedDayIndex == d)
+                        {
+                            return new ShiftGenerationResult
+                            {
+                                Success = false,
+                                ErrorMessage = LocalizationService.T(
+                                    lang,
+                                    $"Çakışma: '{trimmedNames[pIdx]}' {dayName} günü hem manuel İzinli hem Full seçilmiş.",
+                                    $"Conflict: '{trimmedNames[pIdx]}' has both fixed Leave and Full Shift on {dayName}.")
+                            };
+                        }
+
+                        if (specialLeaves[pIdx, d].HasValue)
+                        {
+                            return new ShiftGenerationResult
+                            {
+                                Success = false,
+                                ErrorMessage = LocalizationService.T(
+                                    lang,
+                                    $"Çakışma: '{trimmedNames[pIdx]}' {dayName} günü hem özel izinli hem Full seçilmiş.",
+                                    $"Conflict: '{trimmedNames[pIdx]}' has both special leave and Full Shift on {dayName}.")
+                            };
+                        }
+                    }
+
+                    fullGrid[pIdx, d] = true;
+                    fullDaysForPerson[pIdx].Add(d);
+                    hasAnyFull = true;
                 }
+            }
+        }
 
-                if (pIdx < 0) continue;
-
-                if (!settings.NoLeaveForAll)
+        if (settings.EnableOvertimeShifts)
+        {
+            var multiOt = CustomizationSettings.NormalizeMultiDayLists(settings.OvertimePersonIdsByDay);
+            for (int d = 0; d < 7; d++)
+            {
+                foreach (string targetId in multiOt[d])
                 {
+                    int pIdx = -1;
+                    for (int i = 0; i < people.Count; i++)
+                    {
+                        if (string.Equals(people[i].Id, targetId, StringComparison.Ordinal))
+                        {
+                            pIdx = i;
+                            break;
+                        }
+                    }
+                    if (pIdx < 0) continue;
+
                     string dayName = WeekDateHelper.GetDayName(weekStart, d, lang);
-                    if (settings.BulkLastDayLeave && d == 6)
+                    if (fullGrid[pIdx, d])
                     {
                         return new ShiftGenerationResult
                         {
                             Success = false,
                             ErrorMessage = LocalizationService.T(
                                 lang,
-                                $"Çakışma: '{trimmedNames[pIdx]}' {dayName} günü hem Toplu İzinli hem Full seçilmiş.",
-                                $"Conflict: '{trimmedNames[pIdx]}' has both Bulk Leave and Full Shift on {dayName}.")
+                                $"Çakışma: '{trimmedNames[pIdx]}' {dayName} günü hem Full hem Mesai seçilmiş.",
+                                $"Conflict: '{trimmedNames[pIdx]}' has both Full and Overtime on {dayName}.")
                         };
                     }
 
-                    if (!settings.BulkLastDayLeave && people[pIdx].LeaveMode == LeaveMode.FixedDay && people[pIdx].SelectedDayIndex == d)
+                    if (!settings.NoLeaveForAll && specialLeaves[pIdx, d].HasValue)
                     {
                         return new ShiftGenerationResult
                         {
                             Success = false,
                             ErrorMessage = LocalizationService.T(
                                 lang,
-                                $"Çakışma: '{trimmedNames[pIdx]}' {dayName} günü hem manuel İzinli hem Full seçilmiş.",
-                                $"Conflict: '{trimmedNames[pIdx]}' has both fixed Leave and Full Shift on {dayName}.")
+                                $"Çakışma: '{trimmedNames[pIdx]}' {dayName} günü hem özel izinli hem Mesai seçilmiş.",
+                                $"Conflict: '{trimmedNames[pIdx]}' has both special leave and Overtime on {dayName}.")
                         };
                     }
+
+                    overtimeGrid[pIdx, d] = true;
+                    fullDaysForPerson[pIdx].Add(d); // Prevent random leave from landing on a manually assigned overtime day
                 }
-
-                fullPersonByDay[d] = pIdx;
-                fullDaysForPerson[pIdx].Add(d);
-                hasAnyFull = true;
             }
         }
 
@@ -191,6 +293,22 @@ public class ShiftGeneratorService
             var reqMorning = new int[7];
             var reqMid = new int[7];
             var reqEvening = new int[7];
+            var reqNight = new int[7];
+            var reqFull = new int[7];
+            var reqOvertime = new int[7];
+
+            var overtimeDays = new bool[n, 7];
+            for (int p = 0; p < n; p++)
+            {
+                for (int d = 0; d < 7; d++)
+                    overtimeDays[p, d] = overtimeGrid[p, d];
+
+                bool noLeave = settings.NoLeaveForAll || (!settings.BulkLastDayLeave && people[p].LeaveMode == LeaveMode.NoLeave);
+                if (noLeave && !specialLeaves[p, 6].HasValue && !fullGrid[p, 6])
+                {
+                    overtimeDays[p, 6] = true;
+                }
+            }
 
             for (int d = 0; d < 7; d++)
             {
@@ -198,19 +316,21 @@ public class ShiftGeneratorService
                 for (int p = 0; p < n; p++)
                 {
                     if (leaveDays[p] == d) continue;
-                    if (fullPersonByDay[d] == p) continue;
+                    if (specialLeaves[p, d].HasValue) continue;
+                    if (fullGrid[p, d]) continue;
+                    if (overtimeDays[p, d]) continue;
                     regularWorkers++;
                 }
 
-                ComputeDailyQuotas(regularWorkers, settings, out reqMorning[d], out reqMid[d], out reqEvening[d]);
+                ComputeDailyQuotas(regularWorkers, settings, out reqMorning[d], out reqMid[d], out reqEvening[d], out reqNight[d], out reqFull[d], out reqOvertime[d]);
             }
 
             for (int restart = 0; restart < scheduleRestartsPerLeave; restart++)
             {
-                var grid = BuildInitialGrid(n, leaveDays, fullPersonByDay, reqMorning, reqMid, reqEvening, rng);
-                OptimizeSwaps(grid, n, trimmedNames, leaveDays, settings, prev1, prev2, rng);
+                var grid = BuildInitialGrid(n, leaveDays, specialLeaves, overtimeDays, fullGrid, reqMorning, reqMid, reqEvening, reqNight, reqFull, reqOvertime, rng);
+                OptimizeSwaps(grid, n, trimmedNames, leaveDays, specialLeaveCountByPerson, settings, prev1, prev2, rng);
 
-                long score = EvaluateScore(grid, n, trimmedNames, leaveDays, settings, prev1, prev2, out _, out _, out _);
+                long score = EvaluateScore(grid, n, trimmedNames, leaveDays, specialLeaveCountByPerson, settings, prev1, prev2, out _, out _, out _);
                 long jittered = score + rng.Next(0, 7);
 
                 if (bestGrid == null || jittered < bestScore)
@@ -234,7 +354,7 @@ public class ShiftGeneratorService
             };
         }
 
-        EvaluateScore(bestGrid, n, trimmedNames, bestLeaveDays, settings, prev1, prev2,
+        EvaluateScore(bestGrid, n, trimmedNames, bestLeaveDays, specialLeaveCountByPerson, settings, prev1, prev2,
             out int rule2Violations, out int rule4Diff, out int historyMatches);
 
         if (rule2Violations > 0 && settings.EnableRuleBeforeAfterLeave)
@@ -298,7 +418,14 @@ public class ShiftGeneratorService
                     case ShiftType.Morning: row.MorningCount++; break;
                     case ShiftType.Mid: row.MidCount++; break;
                     case ShiftType.Evening: row.EveningCount++; break;
-                    case ShiftType.Off: row.OffCount++; break;
+                    case ShiftType.Night: row.NightCount++; break;
+                    case ShiftType.Overtime: row.OvertimeCount++; break;
+                    case ShiftType.Off:
+                    case ShiftType.AnnualLeave:
+                    case ShiftType.PaidLeave:
+                    case ShiftType.UnpaidLeave:
+                        row.OffCount++;
+                        break;
                     case ShiftType.Full: row.FullCount++; break;
                 }
             }
@@ -311,27 +438,44 @@ public class ShiftGeneratorService
             Id = Guid.NewGuid().ToString("N"),
             WeekStartDate = weekStart,
             WeekEndDate = weekEnd,
-            WeekDisplayLabel = WeekDateHelper.GetWeekDisplayLabel(weekStart),
+            WeekDisplayLabel = WeekDateHelper.GetWeekDisplayLabel(weekStart, settings.Language),
             FileBaseName = WeekDateHelper.GetSafeFileBaseName(weekStart),
             CreatedAt = DateTime.Now,
             MorningTime = settings.MorningTime.Clone(),
             MidTime = settings.MidTime.Clone(),
             EveningTime = settings.EveningTime.Clone(),
+            NightTime = settings.NightTime.Clone(),
             FullTime = settings.FullTime.Clone(),
+            OvertimeTime = settings.OvertimeTime.Clone(),
             Rows = rows,
             AppliedRules = BuildActiveRulesList(people, settings, priorWeeks.Count, weekStart),
             Warnings = warnings,
             ShowHoursInTable = settings.ShowHoursInTable,
             ShowSummaryColumns = settings.ShowSummaryColumns,
-            HasFullShifts = hasAnyFull,
+            HasFullShifts = hasAnyFull || rows.Any(r => r.FullCount > 0),
             ComparedHistoryWeeksCount = priorWeeks.Count,
             SimilarityOverlapCount = historyMatches,
             Language = settings.Language,
             MorningColorKey = settings.MorningColorKey,
             MidColorKey = settings.MidColorKey,
             EveningColorKey = settings.EveningColorKey,
+            NightColorKey = settings.NightColorKey,
             FullColorKey = settings.FullColorKey,
-            OffColorKey = settings.OffColorKey
+            OvertimeColorKey = settings.OvertimeColorKey,
+            OffColorKey = settings.OffColorKey,
+            AnnualLeaveColorKey = settings.AnnualLeaveColorKey,
+            PaidLeaveColorKey = settings.PaidLeaveColorKey,
+            UnpaidLeaveColorKey = settings.UnpaidLeaveColorKey,
+            CustomMorningLabel = settings.CustomMorningLabel,
+            CustomMidLabel = settings.CustomMidLabel,
+            CustomEveningLabel = settings.CustomEveningLabel,
+            CustomNightLabel = settings.CustomNightLabel,
+            CustomFullLabel = settings.CustomFullLabel,
+            CustomOvertimeLabel = settings.CustomOvertimeLabel,
+            CustomOffLabel = settings.CustomOffLabel,
+            CustomAnnualLeaveLabel = settings.CustomAnnualLeaveLabel,
+            CustomPaidLeaveLabel = settings.CustomPaidLeaveLabel,
+            CustomUnpaidLeaveLabel = settings.CustomUnpaidLeaveLabel
         };
 
         return new ShiftGenerationResult
@@ -358,7 +502,11 @@ public class ShiftGeneratorService
 
         if (settings.BulkLastDayLeave)
         {
-            for (int p = 0; p < n; p++) leaveDays[p] = 6;
+            for (int p = 0; p < n; p++)
+            {
+                if (!people[p].IsSpecialLeaveMode)
+                    leaveDays[p] = 6;
+            }
             return leaveDays;
         }
 
@@ -454,55 +602,98 @@ public class ShiftGeneratorService
         CustomizationSettings settings,
         out int morning,
         out int mid,
-        out int evening)
+        out int evening,
+        out int night,
+        out int full,
+        out int overtime)
     {
+        morning = mid = evening = night = full = overtime = 0;
         if (workers <= 0)
-        {
-            morning = mid = evening = 0;
             return;
-        }
 
-        if (workers == 1)
+        if (!settings.EnableDistributionCustomization)
         {
+            if (workers == 1)
+            {
+                morning = 1;
+                return;
+            }
+
+            if (workers == 2)
+            {
+                if (settings.TwoWorkerPreferEvening)
+                {
+                    morning = 1;
+                    evening = 1;
+                }
+                else
+                {
+                    morning = 1;
+                    mid = 1;
+                }
+                return;
+            }
+
             morning = 1;
-            mid = 0;
-            evening = 0;
+            mid = 1;
+            evening = workers - 2;
             return;
         }
 
-        if (workers == 2)
+        int rem = workers;
+        int wantM = Math.Max(0, settings.DailyMorningCount);
+        int wantMid = Math.Max(0, settings.DailyMidCount);
+        int wantE = Math.Max(0, settings.DailyEveningCount);
+        int wantN = Math.Max(0, settings.DailyNightCount);
+        int wantF = Math.Max(0, settings.DailyFullCount);
+        int wantOt = Math.Max(0, settings.DailyOvertimeCount);
+
+        switch (settings.MandatoryShiftType)
         {
-            if (settings.TwoWorkerPreferEvening)
-            {
-                morning = 1;
-                mid = 0;
-                evening = 1;
-            }
-            else
-            {
-                morning = 1;
-                mid = 1;
-                evening = 0;
-            }
-            return;
+            case ShiftType.Mid:
+                mid = 1; rem--; wantMid = Math.Max(0, wantMid - 1); break;
+            case ShiftType.Evening:
+                evening = 1; rem--; wantE = Math.Max(0, wantE - 1); break;
+            case ShiftType.Night:
+                night = 1; rem--; wantN = Math.Max(0, wantN - 1); break;
+            case ShiftType.Full:
+                full = 1; rem--; wantF = Math.Max(0, wantF - 1); break;
+            default:
+                morning = 1; rem--; wantM = Math.Max(0, wantM - 1); break;
         }
 
-        int targetMorning = settings.EnableDistributionCustomization ? settings.DailyMorningCount : 1;
-        int targetMid = settings.EnableDistributionCustomization ? settings.DailyMidCount : 1;
+        if (rem > 0 && wantM > 0) { int add = Math.Min(rem, wantM); morning += add; rem -= add; }
+        if (rem > 0 && wantMid > 0) { int add = Math.Min(rem, wantMid); mid += add; rem -= add; }
+        if (rem > 0 && wantE > 0) { int add = Math.Min(rem, wantE); evening += add; rem -= add; }
+        if (rem > 0 && wantN > 0) { int add = Math.Min(rem, wantN); night += add; rem -= add; }
+        if (rem > 0 && wantF > 0) { int add = Math.Min(rem, wantF); full += add; rem -= add; }
+        if (rem > 0 && wantOt > 0) { int add = Math.Min(rem, wantOt); overtime += add; rem -= add; }
 
-        morning = Math.Clamp(targetMorning, 1, workers);
-        int remaining = workers - morning;
-        mid = Math.Clamp(targetMid, 0, remaining);
-        evening = workers - morning - mid;
+        if (rem > 0)
+        {
+            switch (settings.OverflowShiftType)
+            {
+                case ShiftType.Morning: morning += rem; break;
+                case ShiftType.Mid: mid += rem; break;
+                case ShiftType.Night: night += rem; break;
+                case ShiftType.Overtime: overtime += rem; break;
+                default: evening += rem; break;
+            }
+        }
     }
 
     private static ShiftType[,] BuildInitialGrid(
         int n,
         int?[] leaveDays,
-        int?[] fullPersonByDay,
+        ShiftType?[,] specialLeaves,
+        bool[,] overtimeDays,
+        bool[,] fullGrid,
         int[] reqMorning,
         int[] reqMid,
         int[] reqEvening,
+        int[] reqNight,
+        int[] reqFull,
+        int[] reqOvertime,
         Random rng)
     {
         var grid = new ShiftType[n, 7];
@@ -512,10 +703,14 @@ public class ShiftGeneratorService
             var workingPeople = new List<int>();
             for (int p = 0; p < n; p++)
             {
-                if (leaveDays[p] == d)
+                if (specialLeaves[p, d].HasValue)
+                    grid[p, d] = specialLeaves[p, d]!.Value;
+                else if (leaveDays[p] == d)
                     grid[p, d] = ShiftType.Off;
-                else if (fullPersonByDay[d] == p)
+                else if (fullGrid[p, d])
                     grid[p, d] = ShiftType.Full;
+                else if (overtimeDays[p, d])
+                    grid[p, d] = ShiftType.Overtime;
                 else
                     workingPeople.Add(p);
             }
@@ -526,6 +721,12 @@ public class ShiftGeneratorService
                 grid[shuffled[idx], d] = ShiftType.Morning;
             for (int i = 0; i < reqMid[d] && idx < shuffled.Count; i++, idx++)
                 grid[shuffled[idx], d] = ShiftType.Mid;
+            for (int i = 0; i < reqNight[d] && idx < shuffled.Count; i++, idx++)
+                grid[shuffled[idx], d] = ShiftType.Night;
+            for (int i = 0; i < reqFull[d] && idx < shuffled.Count; i++, idx++)
+                grid[shuffled[idx], d] = ShiftType.Full;
+            for (int i = 0; i < reqOvertime[d] && idx < shuffled.Count; i++, idx++)
+                grid[shuffled[idx], d] = ShiftType.Overtime;
             for (; idx < shuffled.Count; idx++)
                 grid[shuffled[idx], d] = ShiftType.Evening;
         }
@@ -538,12 +739,13 @@ public class ShiftGeneratorService
         int n,
         List<string> names,
         int?[] leaveDays,
+        int[] specialLeaveCountByPerson,
         CustomizationSettings settings,
         WeeklySchedule? prev1,
         WeeklySchedule? prev2,
         Random rng)
     {
-        long currentScore = EvaluateScore(grid, n, names, leaveDays, settings, prev1, prev2, out _, out _, out _);
+        long currentScore = EvaluateScore(grid, n, names, leaveDays, specialLeaveCountByPerson, settings, prev1, prev2, out _, out _, out _);
 
         bool improved = true;
         int pass = 0;
@@ -557,15 +759,15 @@ public class ShiftGeneratorService
             {
                 for (int p1 = 0; p1 < n; p1++)
                 {
-                    if (grid[p1, d] == ShiftType.Off || grid[p1, d] == ShiftType.Full) continue;
+                    if (grid[p1, d].IsAnyLeave() || grid[p1, d] == ShiftType.Full || grid[p1, d] == ShiftType.Overtime) continue;
 
                     for (int p2 = p1 + 1; p2 < n; p2++)
                     {
-                        if (grid[p2, d] == ShiftType.Off || grid[p2, d] == ShiftType.Full) continue;
+                        if (grid[p2, d].IsAnyLeave() || grid[p2, d] == ShiftType.Full || grid[p2, d] == ShiftType.Overtime) continue;
                         if (grid[p1, d] == grid[p2, d]) continue;
 
                         (grid[p1, d], grid[p2, d]) = (grid[p2, d], grid[p1, d]);
-                        long nextScore = EvaluateScore(grid, n, names, leaveDays, settings, prev1, prev2, out _, out _, out _);
+                        long nextScore = EvaluateScore(grid, n, names, leaveDays, specialLeaveCountByPerson, settings, prev1, prev2, out _, out _, out _);
 
                         if (nextScore < currentScore)
                         {
@@ -587,6 +789,7 @@ public class ShiftGeneratorService
         int n,
         List<string> names,
         int?[] leaveDays,
+        int[] specialLeaveCountByPerson,
         CustomizationSettings settings,
         WeeklySchedule? prev1,
         WeeklySchedule? prev2,
@@ -611,8 +814,14 @@ public class ShiftGeneratorService
             }
         }
 
-        int minEarly = earlyCounts.Min();
-        int maxEarly = earlyCounts.Max();
+        var fairIndices = Enumerable.Range(0, n)
+            .Where(p => specialLeaveCountByPerson[p] == 0)
+            .ToList();
+        if (fairIndices.Count == 0)
+            fairIndices = Enumerable.Range(0, n).ToList();
+
+        int minEarly = fairIndices.Min(p => earlyCounts[p]);
+        int maxEarly = fairIndices.Max(p => earlyCounts[p]);
         rule4Diff = maxEarly - minEarly;
 
         if (settings.EnableFairEarlyDistribution)
@@ -620,15 +829,15 @@ public class ShiftGeneratorService
             if (rule4Diff > 1)
                 score += (long)(rule4Diff - 1) * 1_000_000L;
 
-            int totalEarly = earlyCounts.Sum();
-            double avg = totalEarly / (double)n;
-            foreach (int c in earlyCounts)
+            int totalEarly = fairIndices.Sum(p => earlyCounts[p]);
+            double avg = totalEarly / (double)fairIndices.Count;
+            foreach (int p in fairIndices)
             {
-                double diff = c - avg;
+                double diff = earlyCounts[p] - avg;
                 score += (long)(diff * diff * 20_000);
             }
 
-            int morningDiff = morningCounts.Max() - morningCounts.Min();
+            int morningDiff = fairIndices.Max(p => morningCounts[p]) - fairIndices.Min(p => morningCounts[p]);
             if (morningDiff > 1)
                 score += (morningDiff - 1) * 800L;
         }
@@ -641,7 +850,7 @@ public class ShiftGeneratorService
                 int leaveDay = leaveDays[p]!.Value;
                 bool isBulkDay = settings.BulkLastDayLeave && leaveDay == 6;
 
-                if (leaveDay > 0 && !isBulkDay && grid[p, leaveDay - 1] != ShiftType.Off && grid[p, leaveDay - 1] != ShiftType.Full)
+                if (leaveDay > 0 && !isBulkDay && !grid[p, leaveDay - 1].IsAnyLeave() && grid[p, leaveDay - 1] != ShiftType.Full)
                 {
                     if (grid[p, leaveDay - 1] != ShiftType.Morning)
                     {
@@ -650,7 +859,7 @@ public class ShiftGeneratorService
                     }
                 }
 
-                if (leaveDay < 6 && !isBulkDay && grid[p, leaveDay + 1] != ShiftType.Off && grid[p, leaveDay + 1] != ShiftType.Full)
+                if (leaveDay < 6 && !isBulkDay && !grid[p, leaveDay + 1].IsAnyLeave() && grid[p, leaveDay + 1] != ShiftType.Full)
                 {
                     if (grid[p, leaveDay + 1] != ShiftType.Evening)
                     {
@@ -682,17 +891,36 @@ public class ShiftGeneratorService
                 }
             }
 
-            int streak = 0;
+            int morningStreak = 0;
+            int eveningStreak = 0;
             for (int d = 0; d < 7; d++)
             {
                 if (grid[p, d] == ShiftType.Morning)
                 {
-                    streak++;
-                    if (streak >= 3) score += 25L;
+                    morningStreak++;
+                    if (morningStreak >= 3) score += 25L;
+                    if (settings.MaxConsecutiveMorning > 0 && morningStreak > settings.MaxConsecutiveMorning)
+                        score += 50_000L;
                 }
                 else
                 {
-                    streak = 0;
+                    morningStreak = 0;
+                }
+
+                if (grid[p, d] == ShiftType.Evening)
+                {
+                    eveningStreak++;
+                    if (settings.MaxConsecutiveEvening > 0 && eveningStreak > settings.MaxConsecutiveEvening)
+                        score += 50_000L;
+                }
+                else
+                {
+                    eveningStreak = 0;
+                }
+
+                if (settings.AvoidNightToMorning && d < 6 && grid[p, d] == ShiftType.Night && grid[p, d + 1] == ShiftType.Morning)
+                {
+                    score += 80_000L;
                 }
             }
         }
@@ -762,6 +990,9 @@ public class ShiftGeneratorService
             int manualCount = people.Count(p => p.LeaveMode == LeaveMode.FixedDay);
             int randomCount = people.Count(p => p.LeaveMode == LeaveMode.Random);
             int noLeaveCount = people.Count(p => p.LeaveMode == LeaveMode.NoLeave);
+            int annualCount = people.Count(p => p.LeaveMode == LeaveMode.AnnualLeave);
+            int paidCount = people.Count(p => p.LeaveMode == LeaveMode.PaidLeave);
+            int unpaidCount = people.Count(p => p.LeaveMode == LeaveMode.UnpaidLeave);
             string d0 = WeekDateHelper.GetDayName(start, 0, lang);
             string d4 = WeekDateHelper.GetDayName(start, 4, lang);
             string d5 = WeekDateHelper.GetDayName(start, 5, lang);
@@ -775,22 +1006,33 @@ public class ShiftGeneratorService
             string overlapText = settings.AllowLeaveOverlap
                 ? LocalizationService.T(lang, "Çakışmaya izin verildi", "Overlap allowed")
                 : LocalizationService.T(lang, "İzinler çakışmayacak", "No overlap");
+            string specialSummary = "";
+            if (annualCount + paidCount + unpaidCount > 0)
+            {
+                specialSummary = LocalizationService.T(
+                    lang,
+                    $", {annualCount} senelik, {paidCount} ücretli, {unpaidCount} ücretsiz",
+                    $", {annualCount} annual, {paidCount} paid, {unpaidCount} unpaid");
+            }
             rules.Add(LocalizationService.T(
                 lang,
-                $"İzin Kuralı: {manualCount} sabit gün, {randomCount} rastgele ({scopeText}), {noLeaveCount} izin yok • {overlapText}.",
-                $"Leave Rule: {manualCount} fixed, {randomCount} random ({scopeText}), {noLeaveCount} none • {overlapText}."));
+                $"İzin Kuralı: {manualCount} sabit gün, {randomCount} rastgele ({scopeText}), {noLeaveCount} izin yok{specialSummary} • {overlapText}.",
+                $"Leave Rule: {manualCount} fixed, {randomCount} random ({scopeText}), {noLeaveCount} none{specialSummary} • {overlapText}."));
         }
 
         if (settings.EnableFullShifts)
         {
-            var fullIds = CustomizationSettings.NormalizeFullList(settings.FullPersonIdByDay);
+            var fullIds = CustomizationSettings.NormalizeMultiDayLists(settings.FullPersonIdsByDay);
             var fullSummary = new List<string>();
             for (int d = 0; d < 7; d++)
             {
-                if (string.IsNullOrWhiteSpace(fullIds[d])) continue;
-                var person = people.FirstOrDefault(p => p.Id == fullIds[d]);
-                if (person != null)
-                    fullSummary.Add($"{WeekDateHelper.GetDayName(start, d, lang)}: {person.Name}");
+                if (fullIds[d].Count == 0) continue;
+                var namesList = fullIds[d]
+                    .Select(id => people.FirstOrDefault(p => p.Id == id)?.Name)
+                    .Where(nm => !string.IsNullOrWhiteSpace(nm))
+                    .ToList();
+                if (namesList.Count > 0)
+                    fullSummary.Add($"{WeekDateHelper.GetDayName(start, d, lang)}: {string.Join(", ", namesList)}");
             }
 
             rules.Add(fullSummary.Count > 0

@@ -15,76 +15,65 @@
         FontFamily="{StaticResource AppFont}">
     <Grid Margin="18">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Header + GitHub Info Link -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,12">
-            <Button x:Name="BtnGitHubInfo"
-                    DockPanel.Dock="Right"
-                    Width="30"
-                    Height="30"
-                    Margin="10,2,0,0"
-                    VerticalAlignment="Top"
-                    Cursor="Hand"
-                    ToolTip="GitHub — c4brky/shift-maker"
-                    Click="BtnGitHubInfo_Click">
-                <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="InfoBd"
-                                Background="#132238"
-                                BorderBrush="#2563EB"
-                                BorderThickness="1"
-                                CornerRadius="15">
-                            <TextBlock x:Name="InfoGlyph"
-                                       Text="i"
-                                       FontSize="14"
-                                       FontWeight="Bold"
-                                       FontStyle="Italic"
-                                       Foreground="#60A5FA"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="InfoBd" Property="Background" Value="#1D3557"/>
-                                <Setter TargetName="InfoBd" Property="BorderBrush" Value="#60A5FA"/>
-                                <Setter TargetName="InfoGlyph" Property="Foreground" Value="#BFDBFE"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Button.Template>
-            </Button>
-
-            <TextBlock x:Name="TxtHeaderTitle"
-                       DockPanel.Dock="Left"
-                       Text="⚙ Özelleştirme"
-                       FontSize="19"
-                       FontWeight="Bold"
-                       VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextPrimaryBrush}"/>
-        </DockPanel>
-
         <!-- Collapsible Sections -->
         <ScrollViewer x:Name="MainScroll"
-                      Grid.Row="1"
+                      Grid.Row="0"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       Padding="0,0,6,0">
             <StackPanel x:Name="SectionsStack">
 
-                <!-- 1. Shift Colors -->
+                <!-- 1. Shift Colors & Custom Names -->
                 <Border Style="{StaticResource FluentCard}" Margin="0,0,0,10" Padding="14">
                     <StackPanel>
                         <TextBlock x:Name="TxtColorsHeader"
-                                   Text="🎨 Shift Renkleri"
+                                   Text="🎨 Shift Renkleri &amp; Etiket İsimleri"
                                    FontWeight="Bold"
                                    FontSize="13.5"
-                                   Margin="0,0,0,10"
+                                   Margin="0,0,0,3"
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <StackPanel x:Name="ColorPickersPanel"/>
+                        <TextBlock x:Name="TxtColorsHint"
+                                   Text="Renk değiştirmek için aşağıdaki kutucuklara tıklayın (her biri için 40 renk paleti açılır)."
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,0,0,9"/>
+                        <UniformGrid x:Name="ColorPickersGrid" Columns="5" Margin="0,0,0,10"/>
+
+                        <Popup x:Name="ColorPalettePopup"
+                               Placement="Bottom"
+                               VerticalOffset="6"
+                               StaysOpen="False"
+                               AllowsTransparency="True">
+                            <Border Background="{DynamicResource CardBgBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="10">
+                                <UniformGrid x:Name="ColorPaletteSwatchesGrid" Columns="10"/>
+                            </Border>
+                        </Popup>
+
+                        <TextBlock x:Name="TxtCustomNamesHint"
+                                   Text="Etiket İsimleri (tümünü isteğe bağlı değiştirebilirsiniz):"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,2,0,6"/>
+                        <UniformGrid Columns="5">
+                            <TextBox x:Name="TxtCustomMorning" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                            <TextBox x:Name="TxtCustomMid" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                            <TextBox x:Name="TxtCustomEvening" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                            <TextBox x:Name="TxtCustomNight" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                            <TextBox x:Name="TxtCustomFull" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                            <TextBox x:Name="TxtCustomOvertime" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                            <TextBox x:Name="TxtCustomOff" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                            <TextBox x:Name="TxtCustomAnnual" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                            <TextBox x:Name="TxtCustomPaid" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                            <TextBox x:Name="TxtCustomUnpaid" Height="28" Margin="3" TextChanged="CustomLabel_TextChanged"/>
+                        </UniformGrid>
                     </StackPanel>
                 </Border>
 
@@ -155,7 +144,24 @@
                                     </WrapPanel>
                                 </Grid>
 
-                                <Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="95"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="LblNight" Grid.Column="0" Text="Gececi:" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#A5B4FC"/>
+                                    <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ComboBox x:Name="CmbNightStartH" Width="58" Margin="0,2,2,2" SelectionChanged="AnyTimeChanged"/>
+                                        <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0" FontWeight="Bold"/>
+                                        <ComboBox x:Name="CmbNightStartM" Width="58" Margin="2,2,8,2" SelectionChanged="AnyTimeChanged"/>
+                                        <TextBlock Text="→" VerticalAlignment="Center" Margin="4,0,10,0" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <ComboBox x:Name="CmbNightEndH" Width="58" Margin="0,2,2,2" SelectionChanged="AnyTimeChanged"/>
+                                        <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0" FontWeight="Bold"/>
+                                        <ComboBox x:Name="CmbNightEndM" Width="58" Margin="2,2,0,2" SelectionChanged="AnyTimeChanged"/>
+                                    </WrapPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="95"/>
                                         <ColumnDefinition Width="*"/>
@@ -169,6 +175,23 @@
                                         <ComboBox x:Name="CmbFullEndH" Width="58" Margin="0,2,2,2" SelectionChanged="AnyTimeChanged"/>
                                         <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0" FontWeight="Bold"/>
                                         <ComboBox x:Name="CmbFullEndM" Width="58" Margin="2,2,0,2" SelectionChanged="AnyTimeChanged"/>
+                                    </WrapPanel>
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="95"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="LblOvertime" Grid.Column="0" Text="Mesai:" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#5EEAD4"/>
+                                    <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ComboBox x:Name="CmbOvertimeStartH" Width="58" Margin="0,2,2,2" SelectionChanged="AnyTimeChanged"/>
+                                        <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0" FontWeight="Bold"/>
+                                        <ComboBox x:Name="CmbOvertimeStartM" Width="58" Margin="2,2,8,2" SelectionChanged="AnyTimeChanged"/>
+                                        <TextBlock Text="→" VerticalAlignment="Center" Margin="4,0,10,0" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <ComboBox x:Name="CmbOvertimeEndH" Width="58" Margin="0,2,2,2" SelectionChanged="AnyTimeChanged"/>
+                                        <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0" FontWeight="Bold"/>
+                                        <ComboBox x:Name="CmbOvertimeEndM" Width="58" Margin="2,2,0,2" SelectionChanged="AnyTimeChanged"/>
                                     </WrapPanel>
                                 </Grid>
                             </StackPanel>
@@ -200,6 +223,34 @@
                                     FontSize="11.5"
                                     Margin="0,6,0,0"
                                     Click="BtnClearFullSelections_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3B. Overtime Shift (Multi-select) -->
+                <Border Style="{StaticResource FluentCard}" Margin="0,0,0,10" Padding="0">
+                    <StackPanel>
+                        <Border Background="{DynamicResource SubtleFillBrush}" CornerRadius="11" Padding="14,10">
+                            <CheckBox x:Name="ChkEnableOvertimeShifts"
+                                      IsChecked="{Binding EnableOvertimeShifts, Mode=TwoWay}"
+                                      Checked="SectionToggle_Changed"
+                                      Unchecked="SectionToggle_Changed">
+                                <TextBlock x:Name="TxtOvertimeHeader"
+                                           Text="Mesai Ekle (İsteğe Bağlı)"
+                                           FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap"/>
+                            </CheckBox>
+                        </Border>
+                        <StackPanel Margin="14,12,14,14"
+                                    Visibility="{Binding IsChecked, ElementName=ChkEnableOvertimeShifts, Converter={StaticResource BoolToVis}}">
+                            <StackPanel x:Name="OvertimeDaysPanel"/>
+                            <Button x:Name="BtnClearOvertime"
+                                    Content="Tüm Mesai Seçimlerini Temizle"
+                                    Style="{StaticResource SecondaryButton}"
+                                    HorizontalAlignment="Left"
+                                    Padding="10,5"
+                                    FontSize="11.5"
+                                    Margin="0,6,0,0"
+                                    Click="BtnClearOvertimeSelections_Click"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -256,13 +307,39 @@
                         <StackPanel Margin="14,12,14,14"
                                     Visibility="{Binding IsChecked, ElementName=ChkDistCustomization, Converter={StaticResource BoolToVis}}">
                             <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                <StackPanel Orientation="Horizontal" Margin="0,2,20,2">
-                                    <TextBlock x:Name="LblDailyMorning" Text="Günlük Sabahçı:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <ComboBox x:Name="CmbDailyMorning" Width="76" SelectionChanged="CmbDailyCountChanged"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,16,4">
+                                    <TextBlock x:Name="LblDailyMorning" Text="Sabahçı:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="CmbDailyMorning" Width="64" SelectionChanged="CmbDailyCountChanged"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,16,4">
+                                    <TextBlock x:Name="LblDailyMid" Text="Ara Shift:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="CmbDailyMid" Width="64" SelectionChanged="CmbDailyCountChanged"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,16,4">
+                                    <TextBlock x:Name="LblDailyEvening" Text="Akşamcı:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="CmbDailyEvening" Width="64" SelectionChanged="CmbDailyCountChanged"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,16,4">
+                                    <TextBlock x:Name="LblDailyNight" Text="Gececi:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="CmbDailyNight" Width="64" SelectionChanged="CmbDailyCountChanged"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,16,4">
+                                    <TextBlock x:Name="LblDailyFull" Text="Full:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="CmbDailyFull" Width="64" SelectionChanged="CmbDailyCountChanged"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+                                    <TextBlock x:Name="LblDailyOvertime" Text="Mesai:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="CmbDailyOvertime" Width="64" SelectionChanged="CmbDailyCountChanged"/>
+                                </StackPanel>
+                            </WrapPanel>
+                            <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <StackPanel Orientation="Horizontal" Margin="0,2,18,2">
+                                    <TextBlock x:Name="LblMandatoryShift" Text="Günlük Zorunlu Vardiya (En Az 1):" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="CmbMandatoryShift" Width="150" SelectionChanged="CmbMandatoryShift_SelectionChanged"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
-                                    <TextBlock x:Name="LblDailyMid" Text="Günlük Ara Shift:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <ComboBox x:Name="CmbDailyMid" Width="76" SelectionChanged="CmbDailyCountChanged"/>
+                                    <TextBlock x:Name="LblOverflowShift" Text="Kalan Personel:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="CmbOverflowShift" Width="140" SelectionChanged="CmbOverflowShift_SelectionChanged"/>
                                 </StackPanel>
                             </WrapPanel>
                             <CheckBox x:Name="ChkTwoWorkerPreferEvening"
@@ -298,7 +375,21 @@
                             <CheckBox x:Name="ChkRuleHistoryRelax"
                                       Content="Gerektiğinde önceki hafta koşulunu esnet"
                                       IsChecked="{Binding AllowHistoryRelaxation, Mode=TwoWay}"
-                                      Margin="22,0,0,0"/>
+                                      Margin="22,0,0,8"/>
+                            <CheckBox x:Name="ChkAvoidNightToMorning"
+                                      Content="Gececi vardiyası sonrası ertesi gün Sabahçı yazılmasın"
+                                      IsChecked="{Binding AvoidNightToMorning, Mode=TwoWay}"
+                                      Margin="0,0,0,10"/>
+                            <WrapPanel Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal" Margin="0,2,18,2">
+                                    <TextBlock x:Name="LblMaxConsecMorning" Text="Üst üste max Sabahçı:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="CmbMaxConsecMorning" Width="115" SelectionChanged="CmbConsecChanged"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                                    <TextBlock x:Name="LblMaxConsecEvening" Text="Üst üste max Akşamcı:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="CmbMaxConsecEvening" Width="115" SelectionChanged="CmbConsecChanged"/>
+                                </StackPanel>
+                            </WrapPanel>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -340,12 +431,47 @@
         </ScrollViewer>
 
         <!-- Footer Buttons -->
-        <DockPanel Grid.Row="2" Margin="0,14,0,0">
-            <Button x:Name="BtnResetDefaults"
-                    Content="Varsayılana Sıfırla"
-                    Style="{StaticResource SecondaryButton}"
-                    DockPanel.Dock="Left"
-                    Click="BtnResetDefaults_Click"/>
+        <DockPanel Grid.Row="1" Margin="0,14,0,0">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BtnGitHubInfo"
+                        Width="32"
+                        Height="32"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        Cursor="Hand"
+                        ToolTip="Bilgi &amp; Sürüm Kontrolü"
+                        Click="BtnGitHubInfo_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="InfoBd"
+                                    Background="#132238"
+                                    BorderBrush="#2563EB"
+                                    BorderThickness="1"
+                                    CornerRadius="16">
+                                <TextBlock x:Name="InfoGlyph"
+                                           Text="i"
+                                           FontSize="14"
+                                           FontWeight="Bold"
+                                           FontStyle="Italic"
+                                           Foreground="#60A5FA"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="InfoBd" Property="Background" Value="#1D3557"/>
+                                    <Setter TargetName="InfoBd" Property="BorderBrush" Value="#60A5FA"/>
+                                    <Setter TargetName="InfoGlyph" Property="Foreground" Value="#BFDBFE"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+                <Button x:Name="BtnResetDefaults"
+                        Content="Varsayılana Sıfırla"
+                        Style="{StaticResource SecondaryButton}"
+                        Click="BtnResetDefaults_Click"/>
+            </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="BtnCancel"
                         Content="İptal"
