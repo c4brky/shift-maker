@@ -112,7 +112,7 @@
                             Margin="0,0,8,0"
                             Click="BtnCheckUpdate_Click"/>
                     <Button x:Name="BtnOpenReleases"
-                            Content="🌐 GitHub Releases"
+                            Content="⬇ Hemen Güncelini İndir"
                             Style="{StaticResource PrimaryButton}"
                             Padding="12,6"
                             FontSize="12"

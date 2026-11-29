@@ -36,7 +36,7 @@ public partial class InfoWindow : Window
         TxtCurrentVerLabel.Text = LocalizationService.T(_lang, "Mevcut Sürüm", "Current Version");
         TxtLatestVerLabel.Text = LocalizationService.T(_lang, "GitHub Güncel Sürüm", "Latest GitHub Version");
         BtnCheckUpdate.Content = LocalizationService.T(_lang, "🔄 Şimdi Kontrol Et", "🔄 Check Now");
-        BtnOpenReleases.Content = LocalizationService.T(_lang, "🌐 GitHub Sürümleri", "🌐 GitHub Releases");
+        BtnOpenReleases.Content = LocalizationService.T(_lang, "⬇ Hemen Güncelini İndir", "⬇ Download Latest");
         TxtOfflineNote.Text = LocalizationService.T(
             _lang,
             "🔒 Uygulama tüm verileri yerel olarak saklar ve internete veri göndermez. Sürüm kontrolü yalnızca GitHub üzerinden salt okunur sürüm etiketi okur.",
@@ -108,7 +108,7 @@ public partial class InfoWindow : Window
     }
 
     private void BtnOpenReleases_Click(object sender, RoutedEventArgs e) =>
-        OpenUrl(_lastResult?.ReleaseUrl ?? UpdateCheckService.ReleasesUrl);
+        OpenUrl(UpdateCheckService.DirectDownloadUrl);
 
     private void BtnGithubProfile_Click(object sender, RoutedEventArgs e) =>
         OpenUrl(UpdateCheckService.ProfileUrl);

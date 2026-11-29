@@ -10,7 +10,7 @@
     <RootNamespace>ShiftMaker</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets\app.ico</ApplicationIcon>
-    <Version>3.5.0</Version>
+    <Version>3.5.1</Version>
     <Company>c4brky</Company>
     <Product>SHIFT MAKER</Product>
   </PropertyGroup>

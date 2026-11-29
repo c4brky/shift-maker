@@ -26,6 +26,7 @@ public static class UpdateCheckService
 {
     public const string RepoUrl = "https://github.com/c4brky/shift-maker";
     public const string ReleasesUrl = "https://github.com/c4brky/shift-maker/releases";
+    public const string DirectDownloadUrl = "https://github.com/c4brky/SHIFT-APP/releases/latest/download/shiftmaker.exe";
     public const string ProfileUrl = "https://github.com/c4brky";
     public const string DiscordUrl = "https://discord.gg/f4sMMhKmkE";
 
