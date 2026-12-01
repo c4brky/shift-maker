@@ -32,22 +32,27 @@ public partial class InfoWindow : Window
     {
         Title = LocalizationService.T(_lang, "BİLGİ — SHIFT MAKER", "INFO — SHIFT MAKER");
         TxtAppSubtitle.Text = LocalizationService.T(_lang, "Haftalık Shift & İzin Planlayıcı", "Weekly Shift & Leave Planner");
-        TxtVersionSectionTitle.Text = LocalizationService.T(_lang, "📦 Sürüm & Güncelleme Kontrolü", "📦 Version & Update Check");
+        TxtVersionSectionTitle.Text = LocalizationService.T(_lang, "📦 SÜRÜM KONTROLÜ", "📦 VERSION CHECK");
         TxtCurrentVerLabel.Text = LocalizationService.T(_lang, "Mevcut Sürüm", "Current Version");
         TxtLatestVerLabel.Text = LocalizationService.T(_lang, "GitHub Güncel Sürüm", "Latest GitHub Version");
-        BtnCheckUpdate.Content = LocalizationService.T(_lang, "🔄 Şimdi Kontrol Et", "🔄 Check Now");
-        BtnOpenReleases.Content = LocalizationService.T(_lang, "⬇ Hemen Güncelini İndir", "⬇ Download Latest");
+        BtnCheckUpdate.Content = LocalizationService.T(_lang, "🔄 ŞİMDİ KONTROL ET", "🔄 CHECK NOW");
+        BtnOpenReleases.Content = LocalizationService.T(_lang, "⬇ HEMEN GÜNCELİNİ İNDİR", "⬇ DOWNLOAD LATEST");
         TxtOfflineNote.Text = LocalizationService.T(
             _lang,
             "🔒 Uygulama tüm verileri yerel olarak saklar ve internete veri göndermez. Sürüm kontrolü yalnızca GitHub üzerinden salt okunur sürüm etiketi okur.",
             "🔒 All data is stored locally and never sent online. Version check only reads the public release tag from GitHub.");
 
-        TxtSupportTitle.Text = LocalizationService.T(_lang, "👤 Geliştirici & Destek", "👤 Developer & Support");
-        BtnGithubProfile.Content = "🐙 GitHub: c4brky";
-        BtnGithubRepo.Content = LocalizationService.T(_lang, "📁 Proje: shift-maker", "📁 Repo: shift-maker");
-        BtnDiscord.Content = LocalizationService.T(_lang, "💬 Discord Sunucusu", "💬 Discord Server");
+        TxtSupportTitle.Text = LocalizationService.T(_lang, "👤 GELİŞTİRİCİ & DESTEK", "👤 DEVELOPER & SUPPORT");
+        BtnGithubProfile.Content = "🐙 GITHUB";
+        BtnGithubRepo.Content = LocalizationService.T(_lang, "📁 PROJE", "📁 PROJECT");
+        BtnDiscord.Content = LocalizationService.T(_lang, "💬 DISCORD SUNUCUSU", "💬 DISCORD SERVER");
         TxtSocialLabel.Text = LocalizationService.T(_lang, "Sosyal Medya & Platformlar", "Social Media & Platforms");
-        BtnClose.Content = LocalizationService.T(_lang, "Kapat", "Close");
+        TxtDonateHint.Text = LocalizationService.T(
+            _lang,
+            "💛 Projeyi desteklemek veya katkıda bulunmak isteyenler sol alttaki Donate butonunu kullanabilir.",
+            "💛 If you would like to support or contribute to the project, you can use the Donate button at the bottom left.");
+        BtnDonate.Content = "💛 DONATE";
+        BtnClose.Content = LocalizationService.T(_lang, "KAPAT", "CLOSE");
     }
 
     private void RenderUpdateResult(UpdateCheckResult? result)
@@ -118,6 +123,9 @@ public partial class InfoWindow : Window
 
     private void BtnDiscord_Click(object sender, RoutedEventArgs e) =>
         OpenUrl(UpdateCheckService.DiscordUrl);
+
+    private void BtnDonate_Click(object sender, RoutedEventArgs e) =>
+        OpenUrl("https://donate.bynogame.com/c4brky");
 
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
 

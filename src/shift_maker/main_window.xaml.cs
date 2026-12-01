@@ -66,6 +66,14 @@ public partial class MainWindow : Window
         _state.Settings.ThemeMode = AppThemeMode.Dark;
         _history = _persistence.LoadHistory();
 
+        DateTime suggestedWeekStart = WeekDateHelper.GetSuggestedWeekStart();
+        _state.TargetStartDate = suggestedWeekStart;
+        _state.HasUserSelectedDate = false;
+        if (_state.CurrentSchedule != null && _state.CurrentSchedule.WeekStartDate.Date != suggestedWeekStart)
+        {
+            _state.CurrentSchedule = null;
+        }
+
         UpdateLegendPillColors();
         SyncUiFromState();
         _isLoadingUi = false;
@@ -87,6 +95,34 @@ public partial class MainWindow : Window
     {
         _latestUpdateCheck = await UpdateCheckService.CheckLatestVersionAsync();
         UpdateInfoButtonVisual();
+
+        if (_latestUpdateCheck?.IsUpdateAvailable == true)
+        {
+            string msg = LocalizationService.T(
+                Lang,
+                "Yazılımınız güncel değil! Yeni bir sürüm yayınlandı.\n\nŞu adımları izleyerek güncel programı indirebilirsiniz:\n1. Sağ alttaki 'Hemen Güncelini İndir' butonuna tıklayın.\n2. Tarayıcıdan indirilen shiftmaker.exe dosyasını mevcut dosyanın üzerine kaydedin.",
+                "Your software is out of date! A new version has been released.\n\nFollow these steps to download the latest version:\n1. Click 'Download Latest' at the bottom right.\n2. Replace your current shiftmaker.exe with the downloaded file.");
+
+            string highlight = LocalizationService.T(
+                Lang,
+                $"Mevcut Sürüm: {_latestUpdateCheck.CurrentVersionText}   →   Yeni Sürüm: {_latestUpdateCheck.LatestVersionText}",
+                $"Current Version: {_latestUpdateCheck.CurrentVersionText}   →   Latest Version: {_latestUpdateCheck.LatestVersionText}");
+
+            bool downloadNow = AppDialogWindow.ShowConfirm(
+                this,
+                LocalizationService.T(Lang, "Güncelleme Mevcut", "Update Available"),
+                msg,
+                LocalizationService.T(Lang, "⬇ Hemen Güncelini İndir", "⬇ Download Latest"),
+                LocalizationService.T(Lang, "Daha Sonra", "Later"),
+                AppDialogKind.Update,
+                LocalizationService.T(Lang, "SHIFT MAKER — Yeni Sürüm Hazır", "SHIFT MAKER — New Version Ready"),
+                highlight);
+
+            if (downloadNow)
+            {
+                OpenFileWithShell(UpdateCheckService.DirectDownloadUrl);
+            }
+        }
     }
 
     private void UpdateInfoButtonVisual()
@@ -100,6 +136,23 @@ public partial class MainWindow : Window
         {
             bool hasUpdate = _latestUpdateCheck?.IsUpdateAvailable == true;
             dot.Visibility = hasUpdate ? Visibility.Visible : Visibility.Collapsed;
+            if (hasUpdate)
+            {
+                var blink = new DoubleAnimation
+                {
+                    From = 1.0,
+                    To = 0.15,
+                    Duration = TimeSpan.FromMilliseconds(600),
+                    AutoReverse = true,
+                    RepeatBehavior = RepeatBehavior.Forever
+                };
+                dot.BeginAnimation(OpacityProperty, blink);
+            }
+            else
+            {
+                dot.BeginAnimation(OpacityProperty, null);
+                dot.Opacity = 1.0;
+            }
         }
 
         if (_latestUpdateCheck?.IsUpdateAvailable == true)
@@ -128,15 +181,17 @@ public partial class MainWindow : Window
 
     private void PromptFirstRunSaveFolder()
     {
-        MessageBox.Show(
-            LocalizationService.T(Lang,
-                "Hoş geldiniz!\n\nOluşturulacak shift görsellerinin (PNG / JPG) kaydedileceği klasörü şimdi seçin.",
-                "Welcome!\n\nPlease choose the folder where exported shift images (PNG / JPG) will be saved."),
+        bool chooseNow = AppDialogWindow.ShowConfirm(
+            this,
             "SHIFT MAKER",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+            LocalizationService.T(Lang,
+                "Hoş geldiniz!\n\nOluşturulacak shift görsellerinin (PNG / JPG) kaydedileceği klasörü şimdi seçebilirsiniz.",
+                "Welcome!\n\nYou can now choose the folder where exported shift images (PNG / JPG) will be saved."),
+            LocalizationService.T(Lang, "📁 Kayıt Konumu Seç", "📁 Select Save Folder"),
+            LocalizationService.T(Lang, "Daha Sonra", "Later"),
+            AppDialogKind.Info);
 
-        if (PromptAndSelectSaveFolder())
+        if (chooseNow && PromptAndSelectSaveFolder())
         {
             _state.HasUserChosenSaveFolder = true;
             UpdateSaveFolderUi();
@@ -277,16 +332,16 @@ public partial class MainWindow : Window
 
     private void UpdateLegendTexts()
     {
-        LegendMorning.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.Morning, Lang, true, _state.Settings)}";
-        LegendMid.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.Mid, Lang, true, _state.Settings)}";
-        LegendEvening.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.Evening, Lang, true, _state.Settings)}";
-        LegendNight.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.Night, Lang, true, _state.Settings)}";
-        LegendFull.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.Full, Lang, true, _state.Settings)}";
-        LegendOvertime.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.Overtime, Lang, true, _state.Settings)}";
-        LegendOff.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.Off, Lang, true, _state.Settings)}";
-        LegendAnnual.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.AnnualLeave, Lang, true, _state.Settings)}";
-        LegendPaid.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.PaidLeave, Lang, true, _state.Settings)}";
-        LegendUnpaid.Text = $"● {LocalizationService.GetShiftLabel(ShiftType.UnpaidLeave, Lang, true, _state.Settings)}";
+        LegendMorning.Text = LocalizationService.GetShiftLabel(ShiftType.Morning, Lang, true, _state.Settings);
+        LegendMid.Text = LocalizationService.GetShiftLabel(ShiftType.Mid, Lang, true, _state.Settings);
+        LegendEvening.Text = LocalizationService.GetShiftLabel(ShiftType.Evening, Lang, true, _state.Settings);
+        LegendNight.Text = LocalizationService.GetShiftLabel(ShiftType.Night, Lang, true, _state.Settings);
+        LegendFull.Text = LocalizationService.GetShiftLabel(ShiftType.Full, Lang, true, _state.Settings);
+        LegendOvertime.Text = LocalizationService.GetShiftLabel(ShiftType.Overtime, Lang, true, _state.Settings);
+        LegendOff.Text = LocalizationService.GetShiftLabel(ShiftType.Off, Lang, true, _state.Settings);
+        LegendAnnual.Text = LocalizationService.GetShiftLabel(ShiftType.AnnualLeave, Lang, true, _state.Settings);
+        LegendPaid.Text = LocalizationService.GetShiftLabel(ShiftType.PaidLeave, Lang, true, _state.Settings);
+        LegendUnpaid.Text = LocalizationService.GetShiftLabel(ShiftType.UnpaidLeave, Lang, true, _state.Settings);
     }
 
     private void ScheduleAutoSave()
@@ -338,7 +393,7 @@ public partial class MainWindow : Window
         UpdateSaveFolderUi();
 
         if (_state.TargetStartDate == default)
-            _state.TargetStartDate = WeekDateHelper.GetMonday(DateTime.Today);
+            _state.TargetStartDate = WeekDateHelper.GetSuggestedWeekStart();
         else
             _state.TargetStartDate = _state.TargetStartDate.Date;
 
@@ -881,7 +936,7 @@ public partial class MainWindow : Window
 
             if (schedule.Warnings.Count > 0)
             {
-                TxtScheduleNotes.Text = string.Join("\n", schedule.Warnings.Select(w => "• " + w));
+                TxtScheduleNotes.Text = string.Join("\n", schedule.Warnings);
                 BannerScheduleNotes.Visibility = Visibility.Visible;
             }
             else
@@ -1479,14 +1534,16 @@ public partial class MainWindow : Window
             btnDel.Click += (_, e) =>
             {
                 e.Handled = true;
-                var res = MessageBox.Show(
+                bool confirmed = AppDialogWindow.ShowConfirm(
+                    this,
+                    LocalizationService.T(Lang, "Kaydı Sil", "Delete Record"),
                     LocalizationService.T(Lang,
                         $"'{item.WeekDisplayLabel}' tarihli shift kaydı geçmişten silinsin mi?",
                         $"Delete shift record '{item.WeekDisplayLabel}' from history?"),
-                    LocalizationService.T(Lang, "Kaydı Sil", "Delete Record"),
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question);
-                if (res == MessageBoxResult.Yes)
+                    LocalizationService.T(Lang, "Sil", "Delete"),
+                    LocalizationService.T(Lang, "İptal", "Cancel"),
+                    AppDialogKind.Question);
+                if (confirmed)
                 {
                     _persistence.DeleteFromHistory(item.Id);
                     _history = _persistence.LoadHistory();
@@ -1785,11 +1842,12 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                LocalizationService.T(Lang, $"Klasör açılamadı: {ex.Message}", $"Could not open folder: {ex.Message}"),
+            AppDialogWindow.ShowInfo(
+                this,
                 LocalizationService.T(Lang, "Hata", "Error"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                LocalizationService.T(Lang, $"Klasör açılamadı: {ex.Message}", $"Could not open folder: {ex.Message}"),
+                LocalizationService.T(Lang, "Tamam", "OK"),
+                AppDialogKind.Error);
         }
     }
 
@@ -1865,16 +1923,18 @@ public partial class MainWindow : Window
 
     private void BtnClearAllHistory_Click(object sender, RoutedEventArgs e)
     {
-        var confirm = MessageBox.Show(
+        bool confirmed = AppDialogWindow.ShowConfirm(
+            this,
+            LocalizationService.T(Lang, "Tüm Geçmişi Temizle", "Clear All History"),
             LocalizationService.T(
                 Lang,
                 "Tüm geçmiş shift kayıtları kalıcı olarak silinecek. Onaylıyor musunuz?",
                 "All shift history records will be permanently deleted. Are you sure?"),
-            LocalizationService.T(Lang, "Tüm Geçmişi Temizle", "Clear All History"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
+            LocalizationService.T(Lang, "Tümünü Sil", "Delete All"),
+            LocalizationService.T(Lang, "İptal", "Cancel"),
+            AppDialogKind.Warning);
 
-        if (confirm != MessageBoxResult.Yes) return;
+        if (!confirmed) return;
 
         _persistence.ClearAllHistory();
         _history = _persistence.LoadHistory();
@@ -1897,36 +1957,49 @@ public partial class MainWindow : Window
 
     private void BtnGenerate_Click(object sender, RoutedEventArgs e)
     {
-        if (!_state.HasUserChosenSaveFolder)
-        {
-            var answer = MessageBox.Show(
-                LocalizationService.T(Lang,
-                    $"Henüz kayıt konumu seçmediniz.\n\nOluşturulacak shift görseli şu klasöre kaydedilsin mi?\n{_state.SaveFolderPath}\n\nFarklı klasör seçmek için 'Hayır'a tıklayın.",
-                    $"You haven't selected a save folder yet.\n\nSave exported shift image to this folder?\n{_state.SaveFolderPath}\n\nClick 'No' to choose another folder."),
-                LocalizationService.T(Lang, "Kayıt Konumu Seçimi", "Save Folder Selection"),
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Question);
+        bool folderMissing = !_state.HasUserChosenSaveFolder
+            || string.IsNullOrWhiteSpace(_state.SaveFolderPath)
+            || !Directory.Exists(_state.SaveFolderPath);
 
-            if (answer == MessageBoxResult.Cancel) return;
-            if (answer == MessageBoxResult.No)
-            {
-                if (!PromptAndSelectSaveFolder()) return;
-            }
-            else
-            {
-                _state.HasUserChosenSaveFolder = true;
-                UpdateSaveFolderUi();
-            }
+        if (folderMissing)
+        {
+            bool selectNow = AppDialogWindow.ShowConfirm(
+                this,
+                LocalizationService.T(Lang, "Kayıt Konumu Seçilmedi", "No Save Folder Selected"),
+                LocalizationService.T(
+                    Lang,
+                    "Kayıt konumunuz bulunmuyor; ilk önce onu seçmelisiniz.\n\nKayıt klasörünü seçmek için sağ alttaki butona tıklayınız.",
+                    "You don't have a save folder selected yet; you must select one first.\n\nClick the button at the bottom right to choose a save folder."),
+                LocalizationService.T(Lang, "📁 Kayıt Konumu Seç", "📁 Select Save Folder"),
+                LocalizationService.T(Lang, "İPTAL", "CANCEL"),
+                AppDialogKind.Warning);
+
+            if (!selectNow) return;
+            if (!PromptAndSelectSaveFolder()) return;
         }
+
+        var confirmDlg = new DateConfirmWindow(Lang, _state.TargetStartDate, _state.SaveFolderPath) { Owner = this };
+        confirmDlg.ShowDialog();
+
+        if (confirmDlg.ResultAction == DateConfirmAction.Cancel) return;
+        if (confirmDlg.ResultAction == DateConfirmAction.Edit)
+        {
+            DatePickerPopup.IsOpen = true;
+            return;
+        }
+
+        _state.HasUserSelectedDate = true;
+        UpdateDateRangeToggleUi();
 
         var result = _generator.Generate(_state.People, _state.TargetStartDate, _state.Settings, _history);
         if (!result.Success || result.Schedule == null)
         {
-            MessageBox.Show(
-                result.ErrorMessage ?? LocalizationService.T(Lang, "Shift oluşturulamadı.", "Could not generate shift."),
+            AppDialogWindow.ShowInfo(
+                this,
                 LocalizationService.T(Lang, "Uyarı", "Warning"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                result.ErrorMessage ?? LocalizationService.T(Lang, "Shift oluşturulamadı.", "Could not generate shift."),
+                LocalizationService.T(Lang, "Tamam", "OK"),
+                AppDialogKind.Warning);
             return;
         }
 
@@ -1939,11 +2012,12 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                LocalizationService.T(Lang, $"Shift oluşturuldu ancak görsel kaydedilemedi:\n{ex.Message}", $"Schedule created but image could not be saved:\n{ex.Message}"),
+            AppDialogWindow.ShowInfo(
+                this,
                 LocalizationService.T(Lang, "Görsel Kayıt Hatası", "Image Export Error"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                LocalizationService.T(Lang, $"Shift oluşturuldu ancak görsel kaydedilemedi:\n{ex.Message}", $"Schedule created but image could not be saved:\n{ex.Message}"),
+                LocalizationService.T(Lang, "Tamam", "OK"),
+                AppDialogKind.Warning);
         }
 
         _state.CurrentSchedule = schedule;
@@ -1965,6 +2039,25 @@ public partial class MainWindow : Window
     }
 
     private void BtnReExportImage_Click(object sender, RoutedEventArgs e)
+    {
+        if (_state.CurrentSchedule == null) return;
+
+        var menu = new ContextMenu();
+
+        var pngItem = new MenuItem { Header = "PNG (.png)" };
+        pngItem.Click += (_, _) => ExportCurrentScheduleWithFormat(ImageExportFormat.Png);
+
+        var jpgItem = new MenuItem { Header = "JPG (.jpg)" };
+        jpgItem.Click += (_, _) => ExportCurrentScheduleWithFormat(ImageExportFormat.Jpg);
+
+        menu.Items.Add(pngItem);
+        menu.Items.Add(jpgItem);
+
+        menu.PlacementTarget = BtnReExportImage;
+        menu.IsOpen = true;
+    }
+
+    private void ExportCurrentScheduleWithFormat(ImageExportFormat format)
     {
         if (_state.CurrentSchedule == null) return;
         try
@@ -1999,27 +2092,29 @@ public partial class MainWindow : Window
             _state.CurrentSchedule.CustomPaidLeaveLabel = _state.Settings.CustomPaidLeaveLabel;
             _state.CurrentSchedule.CustomUnpaidLeaveLabel = _state.Settings.CustomUnpaidLeaveLabel;
 
-            string imgPath = _exporter.ExportScheduleImage(_state.CurrentSchedule, _state.SaveFolderPath, _state.Settings.ExportFormat, AppThemeMode.Dark);
+            string imgPath = _exporter.ExportScheduleImage(_state.CurrentSchedule, _state.SaveFolderPath, format, AppThemeMode.Dark);
             _state.CurrentSchedule.ImageFilePath = imgPath;
             RenderShiftTable();
             PerformAutoSave();
-            MessageBox.Show(
-                LocalizationService.T(Lang, $"Görsel kaydedildi:\n{imgPath}", $"Image saved:\n{imgPath}"),
+            AppDialogWindow.ShowInfo(
+                this,
                 LocalizationService.T(Lang, "Başarılı", "Success"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                LocalizationService.T(Lang, $"Görsel kaydedildi:\n{imgPath}", $"Image saved:\n{imgPath}"),
+                LocalizationService.T(Lang, "Tamam", "OK"),
+                AppDialogKind.Info);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                LocalizationService.T(Lang, $"Görsel aktarılamadı: {ex.Message}", $"Could not export image: {ex.Message}"),
+            AppDialogWindow.ShowInfo(
+                this,
                 LocalizationService.T(Lang, "Hata", "Error"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                LocalizationService.T(Lang, $"Görsel aktarılamadı: {ex.Message}", $"Could not export image: {ex.Message}"),
+                LocalizationService.T(Lang, "Tamam", "OK"),
+                AppDialogKind.Error);
         }
     }
 
-    private static void OpenFileWithShell(string path)
+    private void OpenFileWithShell(string path)
     {
         try
         {
@@ -2031,7 +2126,12 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialogWindow.ShowInfo(
+                this,
+                LocalizationService.T(Lang, "Hata", "Error"),
+                ex.Message,
+                LocalizationService.T(Lang, "Tamam", "OK"),
+                AppDialogKind.Error);
         }
     }
 }

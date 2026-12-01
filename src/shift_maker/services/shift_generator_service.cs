@@ -395,8 +395,8 @@ public class ShiftGeneratorService
             {
                 warnings.Add(LocalizationService.T(
                     lang,
-                    $"Önceki {priorWeeks.Count} haftayla tam farklılık kısıtlar nedeniyle kısmen esnetildi ({historyMatches} hücre eşleşti).",
-                    $"Difference from previous {priorWeeks.Count} week(s) was partially relaxed due to constraints ({historyMatches} cells matched)."));
+                    $"Mevcut kısıtlar nedeniyle önceki {priorWeeks.Count} haftadan tamamen farklı bir dağılım sağlanamadı; {historyMatches} hücre önceki haftalarla benzer kaldı.",
+                    $"Due to current constraints, a completely different layout from the previous {priorWeeks.Count} week(s) could not be achieved; {historyMatches} cell(s) remained similar."));
             }
         }
 

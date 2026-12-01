@@ -22,6 +22,18 @@ public static class WeekDateHelper
     public static DateTime GetWeekEnd(DateTime startDate) => startDate.Date.AddDays(6);
 
     /// <summary>
+    /// Returns Monday of the current week, or next Monday if today is Saturday (6th day) or Sunday (7th day).
+    /// </summary>
+    public static DateTime GetSuggestedWeekStart(DateTime? today = null)
+    {
+        var d = (today ?? DateTime.Today).Date;
+        var monday = GetMonday(d);
+        if (d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday)
+            return monday.AddDays(7);
+        return monday;
+    }
+
+    /// <summary>
     /// Formats week label e.g. "2026 - 11.23/11.29" or "2026 - 11.30/12.06".
     /// </summary>
     public static string GetWeekDisplayLabel(DateTime startDate, AppLanguage lang = AppLanguage.Tr)

@@ -1,5 +1,6 @@
 // created by c4brky
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -77,46 +78,50 @@ public class ImageExportService
 
         var root = new Border
         {
-            Background = bgBrush,
-            Padding = new Thickness(28)
-        };
-
-        var card = new Border
-        {
             Background = cardBrush,
-            BorderBrush = borderBrush,
-            BorderThickness = new Thickness(1.5),
-            CornerRadius = new CornerRadius(16),
-            Padding = new Thickness(24)
+            Padding = new Thickness(0)
         };
 
         var stack = new StackPanel();
 
-        var headerGrid = new Grid { Margin = new Thickness(0, 0, 0, 18) };
+        var headerGrid = new Grid { Margin = new Thickness(24, 20, 24, 18) };
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
+        var culture = lang == AppLanguage.Tr ? new CultureInfo("tr-TR") : CultureInfo.InvariantCulture;
         string startDayName = WeekDateHelper.GetDayName(schedule.WeekStartDate, 0, lang);
         string endDayName = WeekDateHelper.GetDayName(schedule.WeekStartDate, 6, lang);
-        string staffWord = LocalizationService.T(lang, "Personel", "Staff");
+        string staffWord = LocalizationService.T(lang, "PERSONEL", "STAFF");
+        string savedWord = LocalizationService.T(lang, "KAYDEDİLDİ", "SAVED");
+        string createdDateStr = $"{WeekDateHelper.FormatFullDate(schedule.CreatedAt, lang)} {schedule.CreatedAt:HH:mm}";
 
-        var titleStack = new StackPanel();
+        var titleStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         titleStack.Children.Add(new TextBlock
         {
-            Text = schedule.WeekDisplayLabel,
+            Text = $"{WeekDateHelper.FormatFullDate(schedule.WeekStartDate, lang)} {startDayName}  —  {WeekDateHelper.FormatFullDate(schedule.WeekEndDate, lang)} {endDayName}",
             FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
-            FontSize = 24,
+            FontSize = 22,
             FontWeight = FontWeights.Bold,
             Foreground = textDark
         });
-        titleStack.Children.Add(new TextBlock
+
+        var metaRow = new StackPanel
         {
-            Text = $"{WeekDateHelper.FormatFullDate(schedule.WeekStartDate, lang)} {startDayName}  —  {WeekDateHelper.FormatFullDate(schedule.WeekEndDate, lang)} {endDayName}  •  {schedule.Rows.Count} {staffWord}",
-            FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
-            FontSize = 13,
-            Foreground = textMuted,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+        var brandPill = CreateBrandMetaPill(textDark);
+        brandPill.Margin = new Thickness(0, 0, 8, 0);
+        metaRow.Children.Add(brandPill);
+
+        var staffPill = CreateHeaderMetaPill($"👥  {schedule.Rows.Count} {staffWord}", textDark);
+        staffPill.Margin = new Thickness(0, 0, 8, 0);
+        metaRow.Children.Add(staffPill);
+
+        metaRow.Children.Add(CreateHeaderMetaPill($"💾  {savedWord}: {createdDateStr}", textDark));
+
+        titleStack.Children.Add(metaRow);
         Grid.SetColumn(titleStack, 0);
         headerGrid.Children.Add(titleStack);
 
@@ -125,22 +130,27 @@ public class ImageExportService
             Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Center
         };
-        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Morning, lang, false, null, schedule), schedule.MorningTime.Formatted, ShiftType.Morning, schedule));
-        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Mid, lang, false, null, schedule), schedule.MidTime.Formatted, ShiftType.Mid, schedule));
-        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Evening, lang, false, null, schedule), schedule.EveningTime.Formatted, ShiftType.Evening, schedule));
+        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Morning, lang, true, null, schedule).ToUpper(culture), schedule.MorningTime.Formatted, ShiftType.Morning, schedule));
+        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Mid, lang, true, null, schedule).ToUpper(culture), schedule.MidTime.Formatted, ShiftType.Mid, schedule));
+        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Evening, lang, true, null, schedule).ToUpper(culture), schedule.EveningTime.Formatted, ShiftType.Evening, schedule));
         if (showNight)
-            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Night, lang, false, null, schedule), schedule.NightTime.Formatted, ShiftType.Night, schedule));
+            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Night, lang, true, null, schedule).ToUpper(culture), schedule.NightTime.Formatted, ShiftType.Night, schedule));
         if (showFull)
-            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Full, lang, true, null, schedule), schedule.FullTime.Formatted, ShiftType.Full, schedule));
+            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Full, lang, true, null, schedule).ToUpper(culture), schedule.FullTime.Formatted, ShiftType.Full, schedule));
         if (showOvertime)
-            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Overtime, lang, true, null, schedule), schedule.OvertimeTime.Formatted, ShiftType.Overtime, schedule));
-        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Off, lang, true, null, schedule), string.Empty, ShiftType.Off, schedule));
-        if (showAnnual)
-            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.AnnualLeave, lang, true, null, schedule), string.Empty, ShiftType.AnnualLeave, schedule));
-        if (showPaid)
-            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.PaidLeave, lang, true, null, schedule), string.Empty, ShiftType.PaidLeave, schedule));
-        if (showUnpaid)
-            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.UnpaidLeave, lang, true, null, schedule), string.Empty, ShiftType.UnpaidLeave, schedule));
+            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Overtime, lang, true, null, schedule).ToUpper(culture), schedule.OvertimeTime.Formatted, ShiftType.Overtime, schedule));
+        foreach (var (leaveType, include) in new[]
+        {
+            (ShiftType.Off, true),
+            (ShiftType.AnnualLeave, showAnnual),
+            (ShiftType.PaidLeave, showPaid),
+            (ShiftType.UnpaidLeave, showUnpaid)
+        })
+        {
+            if (!include) continue;
+            var (l1, l2) = LocalizationService.GetLeaveTwoLines(leaveType, lang, null, schedule);
+            legendPanel.Children.Add(CreateLegendPill(l1.ToUpper(culture), l2.ToUpper(culture), leaveType, schedule));
+        }
 
         Grid.SetColumn(legendPanel, 1);
         headerGrid.Children.Add(legendPanel);
@@ -150,8 +160,8 @@ public class ImageExportService
         var tableBorder = new Border
         {
             BorderBrush = borderBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            CornerRadius = new CornerRadius(0),
             ClipToBounds = true
         };
 
@@ -223,22 +233,87 @@ public class ImageExportService
         tableBorder.Child = grid;
         stack.Children.Add(tableBorder);
 
-        string createdLabel = LocalizationService.T(lang, "Oluşturulma", "Created");
-        string createdDateStr = $"{WeekDateHelper.FormatFullDate(schedule.CreatedAt, lang)} {schedule.CreatedAt:HH:mm}";
-        var footer = new TextBlock
+        root.Child = stack;
+        return root;
+    }
+
+    private static Border CreateHeaderMetaPill(string text, Brush fgBrush)
+    {
+        return new Border
         {
-            Text = $"{createdLabel}: {createdDateStr}  •  SHIFT MAKER",
+            Background = new SolidColorBrush(Color.FromRgb(35, 39, 47)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(55, 61, 73)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(9, 4, 9, 4),
+            Child = new TextBlock
+            {
+                Text = text,
+                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = fgBrush,
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+    }
+
+    private static TextBlock CreateHeaderDotSeparator(Brush fgBrush) => new()
+    {
+        Text = "•",
+        FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+        FontSize = 12,
+        Foreground = fgBrush,
+        VerticalAlignment = VerticalAlignment.Center,
+        Margin = new Thickness(7, 0, 7, 0)
+    };
+
+    private static Border CreateBrandMetaPill(Brush fgBrush)
+    {
+        var sp = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        try
+        {
+            var iconBmp = new BitmapImage(new Uri("pack://application:,,,/assets/app.ico", UriKind.Absolute));
+            sp.Children.Add(new System.Windows.Shapes.Rectangle
+            {
+                Width = 15,
+                Height = 15,
+                RadiusX = 4,
+                RadiusY = 4,
+                Fill = new ImageBrush(iconBmp) { Stretch = Stretch.UniformToFill },
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 6, 0)
+            });
+        }
+        catch
+        {
+            // Ignore icon load failures in headless environments
+        }
+
+        sp.Children.Add(new TextBlock
+        {
+            Text = "SHIFT MAKER",
             FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
             FontSize = 11,
-            Foreground = textMuted,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 12, 2, 0)
-        };
-        stack.Children.Add(footer);
+            FontWeight = FontWeights.Bold,
+            Foreground = fgBrush,
+            VerticalAlignment = VerticalAlignment.Center
+        });
 
-        card.Child = stack;
-        root.Child = card;
-        return root;
+        return new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(35, 39, 47)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(55, 61, 73)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(9, 4, 9, 4),
+            Child = sp
+        };
     }
 
     public static (string label, string sub, Color bg, Color border, Color fg) GetShiftColors(
@@ -259,14 +334,15 @@ public class ImageExportService
             ? ShiftColorPalette.GetKeyForShift(st, schedule)
             : ShiftColorPalette.GetKeyForShift(st, settings);
 
+        var culture = lang == AppLanguage.Tr ? new CultureInfo("tr-TR") : CultureInfo.InvariantCulture;
         var preset = ShiftColorPalette.GetPreset(colorKey, st);
         if (st.IsAnyLeave())
         {
             var (l1, l2) = LocalizationService.GetLeaveTwoLines(st, lang, settings, schedule);
-            return (l1, l2, preset.Bg, preset.Border, preset.Fg);
+            return (l1.ToUpper(culture), l2.ToUpper(culture), preset.Bg, preset.Border, preset.Fg);
         }
 
-        string label = LocalizationService.GetShiftLabel(st, lang, true, settings, schedule);
+        string label = LocalizationService.GetShiftLabel(st, lang, true, settings, schedule).ToUpper(culture);
         string sub = st switch
         {
             ShiftType.Morning => morningSub,
@@ -293,14 +369,15 @@ public class ImageExportService
             Padding = new Thickness(10, 5, 10, 5),
             Margin = new Thickness(6, 0, 0, 0)
         };
-        var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         sp.Children.Add(new TextBlock
         {
             Text = title,
             FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
             FontSize = 11,
             FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(fg)
+            Foreground = new SolidColorBrush(fg),
+            HorizontalAlignment = HorizontalAlignment.Center
         });
         if (!string.IsNullOrWhiteSpace(sub))
         {
@@ -309,7 +386,8 @@ public class ImageExportService
                 Text = sub,
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
                 FontSize = 10,
-                Foreground = new SolidColorBrush(fg)
+                Foreground = new SolidColorBrush(fg),
+                HorizontalAlignment = HorizontalAlignment.Center
             });
         }
         b.Child = sp;

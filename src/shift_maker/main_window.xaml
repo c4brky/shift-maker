@@ -607,11 +607,41 @@
                                            Margin="12,0"
                                            TextWrapping="NoWrap"/>
                             </Border>
-                            <StackPanel Orientation="Vertical" VerticalAlignment="Bottom">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                <Button x:Name="BtnSecretHeart"
+                                        Width="30"
+                                        Height="30"
+                                        Margin="0,0,6,0"
+                                        Cursor="Hand"
+                                        ToolTip="♥"
+                                        Click="BtnSecretHeart_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="HeartBd"
+                                                    Background="#24272C"
+                                                    BorderBrush="#3B404A"
+                                                    BorderThickness="1"
+                                                    CornerRadius="15">
+                                                <TextBlock x:Name="HeartGlyph"
+                                                           Text="♥"
+                                                           FontSize="13.5"
+                                                           Foreground="#FB7185"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="HeartBd" Property="Background" Value="#351621"/>
+                                                    <Setter TargetName="HeartBd" Property="BorderBrush" Value="#E11D48"/>
+                                                    <Setter TargetName="HeartGlyph" Property="Foreground" Value="#FDA4AF"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
                                 <Button x:Name="BtnBottomInfo"
                                         Width="30"
                                         Height="30"
-                                        Margin="0,0,0,6"
                                         Cursor="Hand"
                                         ToolTip="Bilgi &amp; Sürüm Kontrolü"
                                         Click="BtnInfo_Click">
@@ -641,69 +671,39 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
-                                <Button x:Name="BtnSecretHeart"
-                                        Width="30"
-                                        Height="30"
-                                        Cursor="Hand"
-                                        ToolTip="♥"
-                                        Click="BtnSecretHeart_Click">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border x:Name="HeartBd"
-                                                    Background="#24272C"
-                                                    BorderBrush="#3B404A"
-                                                    BorderThickness="1"
-                                                    CornerRadius="15">
-                                                <TextBlock x:Name="HeartGlyph"
-                                                           Text="♥"
-                                                           FontSize="13.5"
-                                                           Foreground="#FB7185"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center"/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="HeartBd" Property="Background" Value="#351621"/>
-                                                    <Setter TargetName="HeartBd" Property="BorderBrush" Value="#E11D48"/>
-                                                    <Setter TargetName="HeartGlyph" Property="Foreground" Value="#FDA4AF"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                </Button>
                             </StackPanel>
                         </StackPanel>
 
                         <WrapPanel VerticalAlignment="Bottom">
                             <Border x:Name="PillLegendMorning" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,8,2">
-                                <TextBlock x:Name="LegendMorning" Text="● Sabahçı: 09:00 - 18:00" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendMorning" Text="SABAHÇI" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                             <Border x:Name="PillLegendMid" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,8,2">
-                                <TextBlock x:Name="LegendMid" Text="● Ara Shift: 11:00 - 20:00" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendMid" Text="ARA SHİFT" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                             <Border x:Name="PillLegendEvening" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,8,2">
-                                <TextBlock x:Name="LegendEvening" Text="● AKŞAMCI" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendEvening" Text="AKŞAMCI" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                             <Border x:Name="PillLegendNight" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,8,2" Visibility="Collapsed">
-                                <TextBlock x:Name="LegendNight" Text="● GECECİ" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendNight" Text="GECECİ" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                             <Border x:Name="PillLegendFull" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,8,2" Visibility="Collapsed">
-                                <TextBlock x:Name="LegendFull" Text="● FULL" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendFull" Text="FULL" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                             <Border x:Name="PillLegendOvertime" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,8,2" Visibility="Collapsed">
-                                <TextBlock x:Name="LegendOvertime" Text="● MESAİ" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendOvertime" Text="MESAİ" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                             <Border x:Name="PillLegendOff" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,8,2">
-                                <TextBlock x:Name="LegendOff" Text="● İZİN: Dinlenme" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendOff" Text="HAFTALIK İZİN" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                             <Border x:Name="PillLegendAnnual" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,8,2" Visibility="Collapsed">
-                                <TextBlock x:Name="LegendAnnual" Text="● SENELİK İZİN" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendAnnual" Text="SENELİK İZİN" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                             <Border x:Name="PillLegendPaid" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,8,2" Visibility="Collapsed">
-                                <TextBlock x:Name="LegendPaid" Text="● ÜCRETLİ İZİN" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendPaid" Text="ÜCRETLİ İZİN" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                             <Border x:Name="PillLegendUnpaid" CornerRadius="7" BorderThickness="1" Padding="10,4" Margin="0,2,0,2" Visibility="Collapsed">
-                                <TextBlock x:Name="LegendUnpaid" Text="● ÜCRETSİZ İZİN" FontSize="11.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LegendUnpaid" Text="ÜCRETSİZ İZİN" FontSize="11.5" FontWeight="SemiBold"/>
                             </Border>
                         </WrapPanel>
                     </DockPanel>

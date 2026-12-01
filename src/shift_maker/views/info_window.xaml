@@ -24,11 +24,34 @@
                         Width="48"
                         Height="48"
                         Padding="6"
-                        Margin="0,0,14,0">
+                        Margin="0,0,14,0"
+                        VerticalAlignment="Center">
                     <Image Source="pack://application:,,,/assets/b_logo.png"
                            Stretch="Uniform"
                            RenderOptions.BitmapScalingMode="HighQuality"/>
                 </Border>
+                <StackPanel DockPanel.Dock="Right"
+                            Orientation="Vertical"
+                            VerticalAlignment="Center"
+                            Margin="12,0,0,0">
+                    <Button x:Name="BtnGithubProfile"
+                            Content="🐙 GITHUB"
+                            Style="{StaticResource SecondaryButton}"
+                            Padding="12,4"
+                            MinWidth="104"
+                            FontSize="11"
+                            FontWeight="SemiBold"
+                            Margin="0,0,0,5"
+                            Click="BtnGithubProfile_Click"/>
+                    <Button x:Name="BtnGithubRepo"
+                            Content="📁 PROJE"
+                            Style="{StaticResource SecondaryButton}"
+                            Padding="12,4"
+                            MinWidth="104"
+                            FontSize="11"
+                            FontWeight="SemiBold"
+                            Click="BtnGithubRepo_Click"/>
+                </StackPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="SHIFT MAKER"
                                FontSize="19"
@@ -49,7 +72,7 @@
                 <DockPanel Margin="0,0,0,10">
                     <TextBlock x:Name="TxtVersionSectionTitle"
                                DockPanel.Dock="Left"
-                               Text="📦 Sürüm &amp; Güncelleme Kontrolü"
+                               Text="📦 SÜRÜM KONTROLÜ"
                                FontSize="14"
                                FontWeight="Bold"
                                VerticalAlignment="Center"/>
@@ -70,54 +93,63 @@
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="12"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Background="{DynamicResource SubtleFillBrush}" CornerRadius="8" Padding="12,9">
-                        <StackPanel>
-                            <TextBlock x:Name="TxtCurrentVerLabel"
-                                       Text="Mevcut Sürüm"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
-                            <TextBlock x:Name="TxtCurrentVerValue"
-                                       Text="v2.1.0"
-                                       FontSize="15"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
-                                       Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="2" Background="{DynamicResource SubtleFillBrush}" CornerRadius="8" Padding="12,9">
-                        <StackPanel>
+
+                    <!-- Left box: Latest GitHub version (top) & Current version (bottom) -->
+                    <Border Grid.Column="0" Background="{DynamicResource SubtleFillBrush}" CornerRadius="8" Padding="12,10">
+                        <StackPanel VerticalAlignment="Center">
                             <TextBlock x:Name="TxtLatestVerLabel"
                                        Text="GitHub Güncel Sürüm"
                                        FontSize="11"
                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
                             <TextBlock x:Name="TxtLatestVerValue"
                                        Text="—"
-                                       FontSize="15"
+                                       FontSize="15.5"
                                        FontWeight="Bold"
                                        Foreground="{DynamicResource AccentBrush}"
                                        Margin="0,2,0,0"/>
+
+                            <TextBlock x:Name="TxtCurrentVerLabel"
+                                       Text="Mevcut Sürüm"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,9,0,0"/>
+                            <TextBlock x:Name="TxtCurrentVerValue"
+                                       Text="v3.6.1"
+                                       FontSize="13.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Margin="0,2,0,0"/>
                         </StackPanel>
                     </Border>
-                </Grid>
 
-                <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
-                    <Button x:Name="BtnCheckUpdate"
-                            Content="🔄 Şimdi Kontrol Et"
-                            Style="{StaticResource SecondaryButton}"
-                            Padding="12,6"
-                            FontSize="12"
-                            Margin="0,0,8,0"
-                            Click="BtnCheckUpdate_Click"/>
-                    <Button x:Name="BtnOpenReleases"
-                            Content="⬇ Hemen Güncelini İndir"
-                            Style="{StaticResource PrimaryButton}"
-                            Padding="12,6"
-                            FontSize="12"
-                            Click="BtnOpenReleases_Click"/>
-                </WrapPanel>
+                    <!-- Right side: Download Latest (top) & Check Now (bottom), stretched to match left box height -->
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="8"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Button x:Name="BtnOpenReleases"
+                                Grid.Row="0"
+                                Content="⬇ HEMEN GÜNCELİNİ İNDİR"
+                                Style="{StaticResource PrimaryButton}"
+                                VerticalAlignment="Stretch"
+                                FontSize="11.5"
+                                FontWeight="Bold"
+                                Click="BtnOpenReleases_Click"/>
+                        <Button x:Name="BtnCheckUpdate"
+                                Grid.Row="2"
+                                Content="🔄 ŞİMDİ KONTROL ET"
+                                Style="{StaticResource SecondaryButton}"
+                                VerticalAlignment="Stretch"
+                                FontSize="11.5"
+                                FontWeight="SemiBold"
+                                Click="BtnCheckUpdate_Click"/>
+                    </Grid>
+                </Grid>
 
                 <TextBlock x:Name="TxtOfflineNote"
                            Text="🔒 Uygulama tüm verileri yerel olarak saklar ve internete veri göndermez. Sürüm kontrolü yalnızca GitHub üzerinden salt okunur sürüm etiketi okur."
@@ -130,35 +162,23 @@
         <!-- Developer & Support -->
         <Border Style="{StaticResource FluentCard}" Padding="16" Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock x:Name="TxtSupportTitle"
-                           Text="👤 Geliştirici &amp; Destek"
-                           FontSize="14"
-                           FontWeight="Bold"
-                           Margin="0,0,0,10"/>
-
-                <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
-                    <Button x:Name="BtnGithubProfile"
-                            Content="🐙 GitHub: c4brky"
-                            Style="{StaticResource SecondaryButton}"
-                            Padding="10,6"
-                            FontSize="12"
-                            Margin="0,0,6,6"
-                            Click="BtnGithubProfile_Click"/>
-                    <Button x:Name="BtnGithubRepo"
-                            Content="📁 Proje: shift-maker"
-                            Style="{StaticResource SecondaryButton}"
-                            Padding="10,6"
-                            FontSize="12"
-                            Margin="0,0,6,6"
-                            Click="BtnGithubRepo_Click"/>
+                <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                    <TextBlock x:Name="TxtSupportTitle"
+                               DockPanel.Dock="Left"
+                               Text="👤 GELİŞTİRİCİ &amp; DESTEK"
+                               FontSize="14"
+                               FontWeight="Bold"
+                               VerticalAlignment="Center"/>
                     <Button x:Name="BtnDiscord"
-                            Content="💬 Discord Sunucusu"
+                            DockPanel.Dock="Right"
+                            Content="💬 DISCORD SUNUCUSU"
                             Style="{StaticResource SecondaryButton}"
-                            Padding="10,6"
-                            FontSize="12"
-                            Margin="0,0,0,6"
+                            Padding="12,5"
+                            FontSize="11.5"
+                            FontWeight="SemiBold"
+                            VerticalAlignment="Center"
                             Click="BtnDiscord_Click"/>
-                </WrapPanel>
+                </DockPanel>
 
                 <Border Background="{DynamicResource SubtleFillBrush}" CornerRadius="8" Padding="10,8">
                     <StackPanel>
@@ -175,6 +195,12 @@
                                    Margin="0,3,0,0"/>
                     </StackPanel>
                 </Border>
+                <TextBlock x:Name="TxtDonateHint"
+                           Text="💛 Projeyi desteklemek veya katkıda bulunmak isteyenler sol alttaki Donate butonunu kullanabilir."
+                           FontSize="11"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           TextWrapping="Wrap"
+                           Margin="2,7,2,0"/>
             </StackPanel>
         </Border>
 
@@ -182,6 +208,15 @@
             <StackPanel DockPanel.Dock="Left"
                         Orientation="Horizontal"
                         VerticalAlignment="Center">
+                <Button x:Name="BtnDonate"
+                        Content="💛 DONATE"
+                        Style="{StaticResource SecondaryButton}"
+                        Height="32"
+                        Padding="14,0"
+                        FontSize="11.5"
+                        FontWeight="Bold"
+                        Margin="0,0,8,0"
+                        Click="BtnDonate_Click"/>
                 <Button x:Name="BtnSecretHeart"
                         Width="32"
                         Height="32"
