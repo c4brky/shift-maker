@@ -29,7 +29,7 @@ Haftalık shift programı oluşturucu. Mağaza, ofis veya ekip için seçtiğini
 
 ### Özellikler
 
-- **3–30 kişi** arası ekip desteği ve ekibe göre ölçeklenen günlük shift sayıları
+- **3–50 kişi** arası ekip desteği ve ekibe göre ölçeklenen günlük shift sayıları
 - **Sabahçı / Ara Shift / Akşamcı / Full / İzin** shift tipleri
 - **14 hazır renk paleti** ile tüm shift tiplerinin renklerini özelleştirme
 - **Dinamik tarih aralığı**: Haftanın herhangi bir gününden başlayan 7 günlük plan seçimi
@@ -68,7 +68,7 @@ Weekly shift schedule generator. Creates an automated, fair, and customizable **
 
 ### Features
 
-- **3–30 staff** support with proportional daily Morning & Mid shift count options
+- **3–50 staff** support with proportional daily Morning & Mid shift count options
 - **Morning / Mid Shift / Evening / Full / Day Off** shift types
 - **14 curated color presets** to customize every shift type's color
 - **Dynamic date range**: Pick any start date for a 7-day schedule (Monday–Sunday or any international week cycle)

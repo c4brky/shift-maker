@@ -49,9 +49,9 @@ public partial class InfoWindow : Window
         TxtSocialLabel.Text = LocalizationService.T(_lang, "Sosyal Medya & Platformlar", "Social Media & Platforms");
         TxtDonateHint.Text = LocalizationService.T(
             _lang,
-            "💛 Projeyi desteklemek veya katkıda bulunmak isteyenler sol alttaki Donate butonunu kullanabilir.",
+            "💛 Projeyi desteklemek veya katkıda bulunmak isteyenler sol alttaki Bağış Yap butonunu kullanabilir.",
             "💛 If you would like to support or contribute to the project, you can use the Donate button at the bottom left.");
-        BtnDonate.Content = "💛 DONATE";
+        BtnDonate.Content = LocalizationService.T(_lang, "💛 BAĞIŞ YAP", "💛 DONATE");
         BtnClose.Content = LocalizationService.T(_lang, "KAPAT", "CLOSE");
     }
 

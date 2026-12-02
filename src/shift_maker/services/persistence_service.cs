@@ -148,9 +148,9 @@ public class PersistenceService
         {
             state.People.Add(new PersonConfig { Name = $"Personel {state.People.Count + 1}" });
         }
-        if (state.People.Count > 30)
+        if (state.People.Count > 50)
         {
-            state.People = state.People.Take(30).ToList();
+            state.People = state.People.Take(50).ToList();
         }
     }
 

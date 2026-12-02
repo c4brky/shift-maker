@@ -117,7 +117,7 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Margin="0,9,0,0"/>
                             <TextBlock x:Name="TxtCurrentVerValue"
-                                       Text="v3.6.1"
+                                       Text="v3.7.0"
                                        FontSize="13.5"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
@@ -196,7 +196,7 @@
                     </StackPanel>
                 </Border>
                 <TextBlock x:Name="TxtDonateHint"
-                           Text="💛 Projeyi desteklemek veya katkıda bulunmak isteyenler sol alttaki Donate butonunu kullanabilir."
+                           Text="💛 Projeyi desteklemek veya katkıda bulunmak isteyenler sol alttaki Bağış Yap butonunu kullanabilir."
                            FontSize="11"
                            Foreground="{DynamicResource TextMutedBrush}"
                            TextWrapping="Wrap"
@@ -209,7 +209,7 @@
                         Orientation="Horizontal"
                         VerticalAlignment="Center">
                 <Button x:Name="BtnDonate"
-                        Content="💛 DONATE"
+                        Content="💛 BAĞIŞ YAP"
                         Style="{StaticResource SecondaryButton}"
                         Height="32"
                         Padding="14,0"

@@ -4,11 +4,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="SHIFT MAKER"
         Icon="pack://application:,,,/assets/app.ico"
-        Width="1360"
-        Height="840"
-        MinWidth="1020"
-        MinHeight="640"
-        WindowStartupLocation="CenterScreen"
+        MinWidth="720"
+        MinHeight="500"
+        WindowStartupLocation="Manual"
         Background="{DynamicResource BgCanvasBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{StaticResource AppFont}">
@@ -209,7 +207,7 @@
                             <DockPanel Margin="0,0,0,10">
                                 <TextBlock x:Name="TxtStaffListTitle"
                                            DockPanel.Dock="Left"
-                                           Text="Personel Listesi (3–30)"
+                                           Text="Personel Listesi (3–50)"
                                            FontSize="14"
                                            FontWeight="Bold"
                                            VerticalAlignment="Center"
@@ -363,6 +361,96 @@
                                     </WrapPanel>
                                 </StackPanel>
                             </Expander>
+
+                            <!-- DAILY SHIFT COUNTS (Synced with CustomizeWindow) -->
+                            <Border Background="{DynamicResource SubtleFillBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="12"
+                                    Margin="0,0,0,10">
+                                <StackPanel>
+                                    <CheckBox x:Name="ChkMainDistCustomization"
+                                              FontWeight="SemiBold"
+                                              Checked="ChkMainDistCustomization_Changed"
+                                              Unchecked="ChkMainDistCustomization_Changed">
+                                        <TextBlock x:Name="TxtMainDistHeader" Text="Günlük Shift Sayıları" FontWeight="SemiBold" FontSize="13"/>
+                                    </CheckBox>
+
+                                    <StackPanel x:Name="MainDistContainer" Visibility="Collapsed" Margin="0,10,0,0">
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="6"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="6"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+
+                                            <DockPanel Grid.Row="0" Grid.Column="0">
+                                                <ComboBox x:Name="CmbMainDailyMorning" DockPanel.Dock="Right" Width="56" SelectionChanged="MainDailyCount_Changed"/>
+                                                <TextBlock x:Name="LblMainDailyMorning" Text="Sabahçı" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                            <DockPanel Grid.Row="0" Grid.Column="2">
+                                                <ComboBox x:Name="CmbMainDailyMid" DockPanel.Dock="Right" Width="56" SelectionChanged="MainDailyCount_Changed"/>
+                                                <TextBlock x:Name="LblMainDailyMid" Text="Ara Shift" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+
+                                            <DockPanel Grid.Row="2" Grid.Column="0">
+                                                <ComboBox x:Name="CmbMainDailyEvening" DockPanel.Dock="Right" Width="56" SelectionChanged="MainDailyCount_Changed"/>
+                                                <TextBlock x:Name="LblMainDailyEvening" Text="Akşamcı" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                            <DockPanel Grid.Row="2" Grid.Column="2">
+                                                <ComboBox x:Name="CmbMainDailyNight" DockPanel.Dock="Right" Width="56" SelectionChanged="MainDailyCount_Changed"/>
+                                                <TextBlock x:Name="LblMainDailyNight" Text="Gececi" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+
+                                            <DockPanel Grid.Row="4" Grid.Column="0">
+                                                <ComboBox x:Name="CmbMainDailyFull" DockPanel.Dock="Right" Width="56" SelectionChanged="MainDailyCount_Changed"/>
+                                                <TextBlock x:Name="LblMainDailyFull" Text="Full" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                            <DockPanel Grid.Row="4" Grid.Column="2">
+                                                <ComboBox x:Name="CmbMainDailyOvertime" DockPanel.Dock="Right" Width="56" SelectionChanged="MainDailyCount_Changed"/>
+                                                <TextBlock x:Name="LblMainDailyOvertime" Text="Mesai" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                        </Grid>
+
+                                        <TextBlock x:Name="LblMainMandatoryShift"
+                                                   Text="Günlük Zorunlu Vardiya (En Az 1):"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Margin="0,2,0,4"/>
+                                        <ComboBox x:Name="CmbMainMandatoryShift"
+                                                  Margin="0,0,0,8"
+                                                  SelectionChanged="CmbMainMandatoryShift_SelectionChanged"/>
+
+                                        <TextBlock x:Name="LblMainOverflowShift"
+                                                   Text="Kalan Personel:"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="CmbMainOverflowShift"
+                                                  Margin="0,0,0,8"
+                                                  SelectionChanged="CmbMainOverflowShift_SelectionChanged"/>
+
+                                        <CheckBox x:Name="ChkMainTwoWorkerPreferEvening"
+                                                  Checked="ChkMainTwoWorkerPreferEvening_Changed"
+                                                  Unchecked="ChkMainTwoWorkerPreferEvening_Changed">
+                                            <TextBlock x:Name="TxtMainTwoWorkerPreferEvening"
+                                                       Text="2 kişi kaldığında: 1 Sabahçı + 1 Akşamcı"
+                                                       FontSize="11.5"
+                                                       TextWrapping="Wrap"/>
+                                        </CheckBox>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
 
                             <Border Background="{DynamicResource SubtleFillBrush}"
                                     BorderBrush="{DynamicResource CardBorderBrush}"

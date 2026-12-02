@@ -52,7 +52,12 @@ public partial class MainWindow : Window
             PerformAutoSave();
         };
 
-        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, true);
+        WindowsThemeHelper.ApplyResponsiveStartupBounds(this, 0.75);
+        SourceInitialized += (_, _) =>
+        {
+            WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, true);
+            WindowsThemeHelper.ApplyResponsiveStartupBounds(this, 0.75);
+        };
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
     }
@@ -240,7 +245,7 @@ public partial class MainWindow : Window
         SubTabTeam.Content = LocalizationService.T(Lang, "👥 Ekip & İzinler", "👥 Team & Leave");
         SubTabHoursFull.Content = LocalizationService.T(Lang, "⏰ Mesai Saatleri", "⏰ Work Hours");
 
-        TxtStaffListTitle.Text = LocalizationService.T(Lang, "Personel Listesi (3–30)", "Staff List (3–30)");
+        TxtStaffListTitle.Text = LocalizationService.T(Lang, "Personel Listesi (3–50)", "Staff List (3–50)");
         BtnAddPerson.Content = LocalizationService.T(Lang, "+ Kişi Ekle", "+ Add Staff");
 
         TxtBulkLeaveHeader.Text = LocalizationService.T(Lang, "Toplu İzin & Kapsam", "Bulk Leave & Scope");
@@ -258,6 +263,19 @@ public partial class MainWindow : Window
         LblMainNight.Text = LocalizationService.GetShiftLabel(ShiftType.Night, Lang, false, _state.Settings);
         LblMainFull.Text = LocalizationService.GetShiftLabel(ShiftType.Full, Lang, false, _state.Settings);
         LblMainOvertime.Text = LocalizationService.GetShiftLabel(ShiftType.Overtime, Lang, false, _state.Settings);
+
+        TxtMainDistHeader.Text = LocalizationService.T(Lang, "Günlük Shift Sayıları", "Daily Shift Counts");
+        LblMainDailyMorning.Text = LocalizationService.GetShiftLabel(ShiftType.Morning, Lang, false, _state.Settings);
+        LblMainDailyMid.Text = LocalizationService.GetShiftLabel(ShiftType.Mid, Lang, false, _state.Settings);
+        LblMainDailyEvening.Text = LocalizationService.GetShiftLabel(ShiftType.Evening, Lang, false, _state.Settings);
+        LblMainDailyNight.Text = LocalizationService.GetShiftLabel(ShiftType.Night, Lang, false, _state.Settings);
+        LblMainDailyFull.Text = LocalizationService.GetShiftLabel(ShiftType.Full, Lang, false, _state.Settings);
+        LblMainDailyOvertime.Text = LocalizationService.GetShiftLabel(ShiftType.Overtime, Lang, false, _state.Settings);
+        LblMainMandatoryShift.Text = LocalizationService.T(Lang, "Günlük Zorunlu Vardiya (En Az 1):", "Daily Mandatory Shift (Min 1):");
+        LblMainOverflowShift.Text = LocalizationService.T(Lang, "Kalan Personel:", "Remaining Staff:");
+        TxtMainTwoWorkerPreferEvening.Text = LocalizationService.T(Lang, "2 kişi kaldığında: 1 Sabahçı + 1 Akşamcı", "With 2 workers: 1 Morning + 1 Evening");
+        RefreshMainMandatoryShiftCombo();
+        RefreshMainOverflowShiftCombo();
 
         TxtEnableFullMain.Text = LocalizationService.T(Lang, "Full Kalma Ekle", "Add Full Shift");
         BtnClearMainFull.Content = LocalizationService.T(Lang, "Full Seçimlerini Temizle", "Clear Full Selections");
@@ -411,9 +429,9 @@ public partial class MainWindow : Window
         MainOvertimeDaysContainer.Visibility = _state.Settings.EnableOvertimeShifts ? Visibility.Visible : Visibility.Collapsed;
 
         SyncHourCombosFromSettings();
+        SyncMainDistributionFromSettings();
         RebuildPersonRows();
         RebuildMainFullDaySelectors();
-        RebuildMainOvertimeDaySelectors();
         RebuildMainOvertimeDaySelectors();
         UpdateHistoryTabTitle();
 
@@ -643,7 +661,8 @@ public partial class MainWindow : Window
             PersonRowsPanel.Children.Add(rowBorder);
         }
 
-        BtnAddPerson.IsEnabled = _state.People.Count < 30;
+        BtnAddPerson.IsEnabled = _state.People.Count < 50;
+        RefreshMainDailyCountRanges();
         CheckManualLeaveOverlapWarning();
     }
 
@@ -1675,7 +1694,7 @@ public partial class MainWindow : Window
 
     private void BtnAddPerson_Click(object sender, RoutedEventArgs e)
     {
-        if (_state.People.Count >= 30) return;
+        if (_state.People.Count >= 50) return;
         string prefix = LocalizationService.T(Lang, "Personel", "Staff");
         _state.People.Add(new PersonConfig
         {
@@ -1782,6 +1801,139 @@ public partial class MainWindow : Window
         UpdateLegendTexts();
         RefreshDynamicStatusAndRules();
         ScheduleAutoSave();
+    }
+
+    private void SyncMainDistributionFromSettings()
+    {
+        bool prev = _isLoadingUi;
+        _isLoadingUi = true;
+
+        ChkMainDistCustomization.IsChecked = _state.Settings.EnableDistributionCustomization;
+        MainDistContainer.Visibility = _state.Settings.EnableDistributionCustomization ? Visibility.Visible : Visibility.Collapsed;
+        ChkMainTwoWorkerPreferEvening.IsChecked = _state.Settings.TwoWorkerPreferEvening;
+
+        RefreshMainDailyCountRanges();
+        RefreshMainMandatoryShiftCombo();
+        RefreshMainOverflowShiftCombo();
+
+        _isLoadingUi = prev;
+    }
+
+    private void RefreshMainDailyCountRanges()
+    {
+        if (CmbMainDailyMorning == null) return;
+        bool prev = _isLoadingUi;
+        _isLoadingUi = true;
+
+        int teamCount = Math.Clamp(_state.People.Count, 3, 50);
+        var countList = Enumerable.Range(0, teamCount + 1).ToList();
+
+        CmbMainDailyMorning.ItemsSource = countList;
+        CmbMainDailyMid.ItemsSource = countList;
+        CmbMainDailyEvening.ItemsSource = countList;
+        CmbMainDailyNight.ItemsSource = countList;
+        CmbMainDailyFull.ItemsSource = countList;
+        CmbMainDailyOvertime.ItemsSource = countList;
+
+        _state.Settings.DailyMorningCount = Math.Clamp(_state.Settings.DailyMorningCount, 0, teamCount);
+        _state.Settings.DailyMidCount = Math.Clamp(_state.Settings.DailyMidCount, 0, teamCount);
+        _state.Settings.DailyEveningCount = Math.Clamp(_state.Settings.DailyEveningCount, 0, teamCount);
+        _state.Settings.DailyNightCount = Math.Clamp(_state.Settings.DailyNightCount, 0, teamCount);
+        _state.Settings.DailyFullCount = Math.Clamp(_state.Settings.DailyFullCount, 0, teamCount);
+        _state.Settings.DailyOvertimeCount = Math.Clamp(_state.Settings.DailyOvertimeCount, 0, teamCount);
+
+        CmbMainDailyMorning.SelectedItem = _state.Settings.DailyMorningCount;
+        CmbMainDailyMid.SelectedItem = _state.Settings.DailyMidCount;
+        CmbMainDailyEvening.SelectedItem = _state.Settings.DailyEveningCount;
+        CmbMainDailyNight.SelectedItem = _state.Settings.DailyNightCount;
+        CmbMainDailyFull.SelectedItem = _state.Settings.DailyFullCount;
+        CmbMainDailyOvertime.SelectedItem = _state.Settings.DailyOvertimeCount;
+
+        _isLoadingUi = prev;
+    }
+
+    private void RefreshMainMandatoryShiftCombo()
+    {
+        if (CmbMainMandatoryShift == null) return;
+        bool prev = _isLoadingUi;
+        _isLoadingUi = true;
+
+        var types = new[] { ShiftType.Morning, ShiftType.Mid, ShiftType.Evening, ShiftType.Night, ShiftType.Full };
+        CmbMainMandatoryShift.Items.Clear();
+        int selIdx = 0;
+        for (int i = 0; i < types.Length; i++)
+        {
+            CmbMainMandatoryShift.Items.Add(LocalizationService.GetShiftLabel(types[i], Lang, false, _state.Settings));
+            if (types[i] == _state.Settings.MandatoryShiftType)
+                selIdx = i;
+        }
+        CmbMainMandatoryShift.SelectedIndex = selIdx;
+        _isLoadingUi = prev;
+    }
+
+    private void RefreshMainOverflowShiftCombo()
+    {
+        if (CmbMainOverflowShift == null) return;
+        bool prev = _isLoadingUi;
+        _isLoadingUi = true;
+
+        var types = new[] { ShiftType.Evening, ShiftType.Mid, ShiftType.Morning, ShiftType.Night, ShiftType.Overtime };
+        CmbMainOverflowShift.Items.Clear();
+        int selIdx = 0;
+        for (int i = 0; i < types.Length; i++)
+        {
+            CmbMainOverflowShift.Items.Add(LocalizationService.GetShiftLabel(types[i], Lang, false, _state.Settings));
+            if (types[i] == _state.Settings.OverflowShiftType)
+                selIdx = i;
+        }
+        CmbMainOverflowShift.SelectedIndex = selIdx;
+        _isLoadingUi = prev;
+    }
+
+    private void ChkMainDistCustomization_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isLoadingUi) return;
+        bool enabled = ChkMainDistCustomization.IsChecked == true;
+        _state.Settings.EnableDistributionCustomization = enabled;
+        MainDistContainer.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        LeftHoursFullStack.InvalidateMeasure();
+        UpdateLayout();
+        OnInputsChanged(invalidateSchedule: true);
+    }
+
+    private void MainDailyCount_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isLoadingUi) return;
+        if (CmbMainDailyMorning.SelectedItem is int m) _state.Settings.DailyMorningCount = m;
+        if (CmbMainDailyMid.SelectedItem is int mid) _state.Settings.DailyMidCount = mid;
+        if (CmbMainDailyEvening.SelectedItem is int ev) _state.Settings.DailyEveningCount = ev;
+        if (CmbMainDailyNight.SelectedItem is int ng) _state.Settings.DailyNightCount = ng;
+        if (CmbMainDailyFull.SelectedItem is int fl) _state.Settings.DailyFullCount = fl;
+        if (CmbMainDailyOvertime.SelectedItem is int ot) _state.Settings.DailyOvertimeCount = ot;
+        OnInputsChanged(invalidateSchedule: true);
+    }
+
+    private void CmbMainMandatoryShift_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isLoadingUi || CmbMainMandatoryShift.SelectedIndex < 0) return;
+        var types = new[] { ShiftType.Morning, ShiftType.Mid, ShiftType.Evening, ShiftType.Night, ShiftType.Full };
+        _state.Settings.MandatoryShiftType = types[Math.Clamp(CmbMainMandatoryShift.SelectedIndex, 0, types.Length - 1)];
+        OnInputsChanged(invalidateSchedule: true);
+    }
+
+    private void CmbMainOverflowShift_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isLoadingUi || CmbMainOverflowShift.SelectedIndex < 0) return;
+        var types = new[] { ShiftType.Evening, ShiftType.Mid, ShiftType.Morning, ShiftType.Night, ShiftType.Overtime };
+        _state.Settings.OverflowShiftType = types[Math.Clamp(CmbMainOverflowShift.SelectedIndex, 0, types.Length - 1)];
+        OnInputsChanged(invalidateSchedule: true);
+    }
+
+    private void ChkMainTwoWorkerPreferEvening_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isLoadingUi) return;
+        _state.Settings.TwoWorkerPreferEvening = ChkMainTwoWorkerPreferEvening.IsChecked == true;
+        OnInputsChanged(invalidateSchedule: true);
     }
 
     private void UpdateSaveFolderUi()

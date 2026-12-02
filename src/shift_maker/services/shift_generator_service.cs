@@ -26,15 +26,15 @@ public class ShiftGeneratorService
         var weekStart = targetDate.Date;
         var weekEnd = weekStart.AddDays(6);
 
-        if (people == null || people.Count < 3 || people.Count > 30)
+        if (people == null || people.Count < 3 || people.Count > 50)
         {
             return new ShiftGenerationResult
             {
                 Success = false,
                 ErrorMessage = LocalizationService.T(
                     lang,
-                    "Personel sayısı en az 3, en fazla 30 kişi olmalıdır.",
-                    "Staff count must be between 3 and 30.")
+                    "Personel sayısı en az 3, en fazla 50 kişi olmalıdır.",
+                    "Staff count must be between 3 and 50.")
             };
         }
 
@@ -968,8 +968,8 @@ public class ShiftGeneratorService
         string endName = WeekDateHelper.GetDayName(start, 6, lang);
         rules.Add(LocalizationService.T(
             lang,
-            $"Personel Kapsamı: {count} kişi için {startName} - {endName} haftalık plan hazırlanacak (Min 3, Max 30 kişi).",
-            $"Staff Scope: {startName} - {endName} weekly plan for {count} staff (Min 3, Max 30)."));
+            $"Personel Kapsamı: {count} kişi için {startName} - {endName} haftalık plan hazırlanacak (Min 3, Max 50 kişi).",
+            $"Staff Scope: {startName} - {endName} weekly plan for {count} staff (Min 3, Max 50)."));
 
         if (settings.NoLeaveForAll)
         {

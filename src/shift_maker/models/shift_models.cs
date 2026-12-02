@@ -612,37 +612,37 @@ public class CustomizationSettings : INotifyPropertyChanged
     public int DailyMorningCount
     {
         get => _dailyMorningCount;
-        set { _dailyMorningCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+        set { _dailyMorningCount = Math.Clamp(value, 0, 50); OnPropertyChanged(); }
     }
 
     public int DailyMidCount
     {
         get => _dailyMidCount;
-        set { _dailyMidCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+        set { _dailyMidCount = Math.Clamp(value, 0, 50); OnPropertyChanged(); }
     }
 
     public int DailyEveningCount
     {
         get => _dailyEveningCount;
-        set { _dailyEveningCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+        set { _dailyEveningCount = Math.Clamp(value, 0, 50); OnPropertyChanged(); }
     }
 
     public int DailyNightCount
     {
         get => _dailyNightCount;
-        set { _dailyNightCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+        set { _dailyNightCount = Math.Clamp(value, 0, 50); OnPropertyChanged(); }
     }
 
     public int DailyFullCount
     {
         get => _dailyFullCount;
-        set { _dailyFullCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+        set { _dailyFullCount = Math.Clamp(value, 0, 50); OnPropertyChanged(); }
     }
 
     public int DailyOvertimeCount
     {
         get => _dailyOvertimeCount;
-        set { _dailyOvertimeCount = Math.Clamp(value, 0, 30); OnPropertyChanged(); }
+        set { _dailyOvertimeCount = Math.Clamp(value, 0, 50); OnPropertyChanged(); }
     }
 
     public ShiftType MandatoryShiftType

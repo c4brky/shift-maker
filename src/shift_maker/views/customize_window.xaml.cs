@@ -323,7 +323,7 @@ public partial class CustomizeWindow : Window
                  })
             cmb.ItemsSource = minItems;
 
-        int teamCount = Math.Clamp(_people.Count, 3, 30);
+        int teamCount = Math.Clamp(_people.Count, 3, 50);
         var countList = Enumerable.Range(0, teamCount + 1).ToList();
 
         CmbDailyMorning.ItemsSource = countList;
@@ -445,7 +445,7 @@ public partial class CustomizeWindow : Window
             ? LocalizationService.GetShiftLabel(ShiftType.UnpaidLeave, Lang, true)
             : WorkingSettings.CustomUnpaidLeaveLabel;
 
-        int teamCount = Math.Clamp(_people.Count, 3, 30);
+        int teamCount = Math.Clamp(_people.Count, 3, 50);
         WorkingSettings.DailyMorningCount = Math.Clamp(WorkingSettings.DailyMorningCount, 0, teamCount);
         WorkingSettings.DailyMidCount = Math.Clamp(WorkingSettings.DailyMidCount, 0, teamCount);
         WorkingSettings.DailyEveningCount = Math.Clamp(WorkingSettings.DailyEveningCount, 0, teamCount);
