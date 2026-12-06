@@ -86,8 +86,60 @@ public partial class AppDialogWindow : Window
         }
     }
 
-    private void BtnPrimary_Click(object sender, RoutedEventArgs e) => DialogResult = true;
-    private void BtnSecondary_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+    public bool? SelectedOption { get; private set; }
+
+    private void BtnPrimary_Click(object sender, RoutedEventArgs e)
+    {
+        SelectedOption = true;
+        DialogResult = true;
+    }
+
+    private void BtnSecondary_Click(object sender, RoutedEventArgs e)
+    {
+        SelectedOption = false;
+        DialogResult = false;
+    }
+
+    private void BtnAltPrimary_Click(object sender, RoutedEventArgs e)
+    {
+        SelectedOption = false;
+        DialogResult = false;
+    }
+
+    private void BtnLeftCancel_Click(object sender, RoutedEventArgs e)
+    {
+        SelectedOption = null;
+        DialogResult = false;
+    }
+
+    public static bool? ShowChoice(
+        Window owner,
+        string title,
+        string message,
+        string primaryText,
+        string secondaryText,
+        AppDialogKind kind = AppDialogKind.Question,
+        string? subtitle = null,
+        string? highlight = null,
+        string? cancelText = null)
+    {
+        var dlg = new AppDialogWindow(title, message, kind, subtitle, highlight, primaryText) { Owner = owner };
+        if (!string.IsNullOrWhiteSpace(cancelText))
+        {
+            dlg.BtnAltPrimary.Content = secondaryText;
+            dlg.BtnAltPrimary.Visibility = Visibility.Visible;
+            dlg.BtnLeftCancel.Content = cancelText;
+            dlg.BtnLeftCancel.Visibility = Visibility.Visible;
+            dlg.BtnSecondary.IsCancel = false;
+        }
+        else
+        {
+            dlg.BtnSecondary.Content = secondaryText;
+            dlg.BtnSecondary.Visibility = Visibility.Visible;
+        }
+        dlg.ShowDialog();
+        return dlg.SelectedOption;
+    }
 
     public static void ShowInfo(Window owner, string title, string message, string okText = "Tamam", AppDialogKind kind = AppDialogKind.Info, string? highlight = null)
     {

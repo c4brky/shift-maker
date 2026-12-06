@@ -79,6 +79,16 @@
 
         <!-- Footer Buttons -->
         <DockPanel LastChildFill="False">
+            <Button x:Name="BtnLeftCancel"
+                    DockPanel.Dock="Left"
+                    Content="İptal"
+                    Style="{StaticResource SecondaryButton}"
+                    MinWidth="90"
+                    Height="36"
+                    IsCancel="True"
+                    Visibility="Collapsed"
+                    Click="BtnLeftCancel_Click"/>
+
             <Button x:Name="BtnSecondary"
                     DockPanel.Dock="Left"
                     Content="İPTAL"
@@ -97,6 +107,16 @@
                     Height="36"
                     IsDefault="True"
                     Click="BtnPrimary_Click"/>
+
+            <Button x:Name="BtnAltPrimary"
+                    DockPanel.Dock="Right"
+                    Content=""
+                    Style="{StaticResource PrimaryButton}"
+                    MinWidth="112"
+                    Height="36"
+                    Margin="0,0,8,0"
+                    Visibility="Collapsed"
+                    Click="BtnAltPrimary_Click"/>
         </DockPanel>
     </StackPanel>
 </Window>

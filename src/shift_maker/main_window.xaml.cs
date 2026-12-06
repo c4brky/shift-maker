@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private readonly PersistenceService _persistence = new();
     private readonly ShiftGeneratorService _generator = new();
     private readonly ImageExportService _exporter = new();
+    private readonly SignatureFormPdfService _signaturePdfService = new();
     private readonly DispatcherTimer _autoSaveTimer;
 
     private AppState _state = new();
@@ -285,6 +286,7 @@ public partial class MainWindow : Window
 
         BtnOpenExportedImage.Content = LocalizationService.T(Lang, "🖼 Görseli Aç", "🖼 Open Image");
         BtnReExportImage.Content = LocalizationService.T(Lang, "💾 Yeniden Dışa Aktar", "💾 Re-Export");
+        BtnSignatureForm.Content = LocalizationService.T(Lang, "📄 İmza ve Kabul Formu", "📄 Signature & Acceptance Form");
 
         TxtHistoryTitle.Text = LocalizationService.T(Lang, "🗂 Geçmiş Shift Kayıtları", "🗂 Shift History");
         BtnClearAllHistory.Content = LocalizationService.T(Lang, "🗑 Tüm Geçmişi Temizle", "🗑 Clear All History");
@@ -951,6 +953,7 @@ public partial class MainWindow : Window
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             BtnReExportImage.Visibility = Visibility.Visible;
+            BtnSignatureForm.Visibility = Visibility.Visible;
             BadgeManualEditHint.Visibility = Visibility.Visible;
 
             if (schedule.Warnings.Count > 0)
@@ -970,6 +973,7 @@ public partial class MainWindow : Window
             BadgeScheduleState.SetResourceReference(Border.BackgroundProperty, "SubtleFillBrush");
             BtnOpenExportedImage.Visibility = Visibility.Collapsed;
             BtnReExportImage.Visibility = Visibility.Collapsed;
+            BtnSignatureForm.Visibility = Visibility.Collapsed;
             BadgeManualEditHint.Visibility = Visibility.Collapsed;
             BannerScheduleNotes.Visibility = Visibility.Collapsed;
         }
@@ -2207,6 +2211,56 @@ public partial class MainWindow : Window
 
         menu.PlacementTarget = BtnReExportImage;
         menu.IsOpen = true;
+    }
+
+    private void BtnSignatureForm_Click(object sender, RoutedEventArgs e)
+    {
+        var schedule = _state.CurrentSchedule;
+        if (schedule == null) return;
+
+        bool? orientationChoice = AppDialogWindow.ShowChoice(
+            this,
+            LocalizationService.T(Lang, "İmza ve Kabul Formu", "Signature & Acceptance Form"),
+            LocalizationService.T(
+                Lang,
+                "İmza ve kabul formu PDF olarak hazırlanacaktır.\nLütfen sayfa yönünü seçin:",
+                "The signature & acceptance form will be generated as a PDF.\nPlease choose the page orientation:"),
+            LocalizationService.T(Lang, "Yatay (A4)", "Landscape (A4)"),
+            LocalizationService.T(Lang, "Dikey (A4)", "Portrait (A4)"),
+            AppDialogKind.Question,
+            cancelText: LocalizationService.T(Lang, "İptal", "Cancel"));
+
+        if (orientationChoice == null) return;
+        bool isLandscape = orientationChoice.Value;
+
+        try
+        {
+            string targetFolder = string.IsNullOrWhiteSpace(_state.SaveFolderPath)
+                ? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+                : _state.SaveFolderPath;
+
+            string pdfPath = _signaturePdfService.ExportSignatureFormPdf(schedule, targetFolder, isLandscape, Lang);
+
+            bool openNow = AppDialogWindow.ShowConfirm(
+                this,
+                LocalizationService.T(Lang, "Başarılı", "Success"),
+                LocalizationService.T(Lang, $"İmza ve kabul formu kaydedildi:\n{pdfPath}", $"Signature & acceptance form saved:\n{pdfPath}"),
+                LocalizationService.T(Lang, "PDF'i Aç", "Open PDF"),
+                LocalizationService.T(Lang, "Tamam", "OK"),
+                AppDialogKind.Info);
+
+            if (openNow)
+                OpenFileWithShell(pdfPath);
+        }
+        catch (Exception ex)
+        {
+            AppDialogWindow.ShowInfo(
+                this,
+                LocalizationService.T(Lang, "Hata", "Error"),
+                LocalizationService.T(Lang, $"İmza formu oluşturulamadı: {ex.Message}", $"Could not create signature form: {ex.Message}"),
+                LocalizationService.T(Lang, "Tamam", "OK"),
+                AppDialogKind.Error);
+        }
     }
 
     private void ExportCurrentScheduleWithFormat(ImageExportFormat format)

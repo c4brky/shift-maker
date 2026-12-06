@@ -522,8 +522,14 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Vertical" VerticalAlignment="Top" Margin="0,0,12,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="BtnDateRangeToggle"
                                     Content="📅 Tarih Seçiniz"
                                     Style="{StaticResource SecondaryButton}"
@@ -595,51 +601,66 @@
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </Border>
+                        </StackPanel>
+
+                        <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Border Background="{DynamicResource SuccessBgBrush}" CornerRadius="6" Padding="8,3" Margin="0,2,6,2">
+                                <TextBlock x:Name="TxtStatusLeave" Text="🌴 İzin: Rastgele" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessTextBrush}"/>
+                            </Border>
+                            <Border x:Name="BadgeManualEditHint"
+                                    Background="{DynamicResource AccentLightBrush}"
+                                    CornerRadius="6"
+                                    Padding="8,3"
+                                    Margin="0,2,6,2"
+                                    Visibility="Collapsed">
+                                <TextBlock x:Name="TxtManualEditHint"
+                                           Text="✏ Elle düzenleyebilirsiniz"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentBrush}"/>
+                            </Border>
                             <Border x:Name="BadgeAutoSave"
                                     Background="{DynamicResource SubtleFillBrush}"
                                     CornerRadius="6"
                                     Padding="8,3"
-                                    Margin="6,0,0,0"
-                                    VerticalAlignment="Center">
+                                    Margin="0,2,0,2">
                                 <TextBlock x:Name="TxtStatusAutoSave"
                                            Text="💾 Otomatik Kayıt"
                                            FontSize="11.5"
                                            Foreground="{DynamicResource TextMutedBrush}"/>
                             </Border>
-                        </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
 
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Button x:Name="BtnOpenExportedImage"
-                                    Content="🖼 Görseli Aç"
+                        <Grid Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="BtnOpenExportedImage"
+                                        Content="🖼 Görseli Aç"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Visibility="Collapsed"
+                                        Margin="0,0,6,0"
+                                        Click="BtnOpenExportedImage_Click"/>
+                                <Button x:Name="BtnReExportImage"
+                                        Content="💾 Yeniden Dışa Aktar"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Visibility="Collapsed"
+                                        Click="BtnReExportImage_Click"/>
+                            </StackPanel>
+                            <Button x:Name="BtnSignatureForm"
+                                    Grid.Row="1"
+                                    Content="📄 İmza ve Kabul Formu"
                                     Style="{StaticResource SecondaryButton}"
                                     Visibility="Collapsed"
-                                    Margin="0,0,6,0"
-                                    Click="BtnOpenExportedImage_Click"/>
-                            <Button x:Name="BtnReExportImage"
-                                    Content="💾 Yeniden Dışa Aktar"
-                                    Style="{StaticResource SecondaryButton}"
-                                    Visibility="Collapsed"
-                                    Click="BtnReExportImage_Click"/>
-                        </StackPanel>
-                    </DockPanel>
-
-                    <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
-                        <Border Background="{DynamicResource SuccessBgBrush}" CornerRadius="6" Padding="8,3" Margin="0,2,6,2">
-                            <TextBlock x:Name="TxtStatusLeave" Text="🌴 İzin: Rastgele" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessTextBrush}"/>
-                        </Border>
-                        <Border x:Name="BadgeManualEditHint"
-                                Background="{DynamicResource AccentLightBrush}"
-                                CornerRadius="6"
-                                Padding="8,3"
-                                Margin="0,2,0,2"
-                                Visibility="Collapsed">
-                            <TextBlock x:Name="TxtManualEditHint"
-                                       Text="✏ Elle düzenleyebilirsiniz"
-                                       FontSize="11.5"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                        </Border>
-                    </WrapPanel>
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Margin="0,6,0,0"
+                                    Click="BtnSignatureForm_Click"/>
+                        </Grid>
+                    </Grid>
 
                     <Border x:Name="BannerScheduleNotes"
                             Grid.Row="2"
