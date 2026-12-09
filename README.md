@@ -4,9 +4,9 @@
 
 ---
 
-| in App View | App Customize | Shift Customize | Output Result |
-|---|---|---|---|
-| ![in-app-view](assets/in-app-view.png) | ![app-customize](assets/app-costumize.png) | ![shift-customize](assets/shift-costumize.png) | ![output-result](assets/output-result.png) |
+| in App View | App Customize | Shift Customize | Output Result | Signature Acceptance Form |
+|---|---|---|---|---|
+| ![in-app-view](assets/in-app-view.png) | ![app-customize](assets/app-costumize.png) | ![shift-customize](assets/shift-costumize.png) | ![output-result](assets/output-result.png) | ![signature-acceptance-form](assets/signature-acceptance-form.png) |
 
 ---
 
