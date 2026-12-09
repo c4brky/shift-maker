@@ -18,7 +18,7 @@
             <DockPanel LastChildFill="True">
                 <Border DockPanel.Dock="Left"
                         Background="#F4F5F8"
-                        BorderBrush="#3B404A"
+                        BorderBrush="{DynamicResource ControlBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="10"
                         Width="48"
@@ -117,7 +117,7 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                        Margin="0,9,0,0"/>
                             <TextBlock x:Name="TxtCurrentVerValue"
-                                       Text="v3.8.0"
+                                       Text="v3.9.0"
                                        FontSize="13.5"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
@@ -226,22 +226,22 @@
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="HeartBd"
-                                    Background="#24272C"
-                                    BorderBrush="#3B404A"
+                                    Background="{DynamicResource SubtleFillBrush}"
+                                    BorderBrush="{DynamicResource ControlBorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="16">
                                 <TextBlock x:Name="HeartGlyph"
                                            Text="♥"
                                            FontSize="14"
-                                           Foreground="#FB7185"
+                                           Foreground="#E11D48"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="HeartBd" Property="Background" Value="#351621"/>
+                                    <Setter TargetName="HeartBd" Property="Background" Value="{DynamicResource ErrorBgBrush}"/>
                                     <Setter TargetName="HeartBd" Property="BorderBrush" Value="#E11D48"/>
-                                    <Setter TargetName="HeartGlyph" Property="Foreground" Value="#FDA4AF"/>
+                                    <Setter TargetName="HeartGlyph" Property="Foreground" Value="#F43F5E"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -251,8 +251,8 @@
                         Width="0"
                         Opacity="0"
                         ClipToBounds="True"
-                        Background="#351621"
-                        BorderBrush="#E11D48"
+                        Background="{DynamicResource ErrorBgBrush}"
+                        BorderBrush="{DynamicResource ErrorBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="16"
                         Height="32"
@@ -261,7 +261,7 @@
                     <TextBlock Text="c4brky &lt;3"
                                FontSize="11.5"
                                FontWeight="SemiBold"
-                               Foreground="#FDA4AF"
+                               Foreground="{DynamicResource ErrorTextBrush}"
                                VerticalAlignment="Center"
                                HorizontalAlignment="Center"
                                Margin="12,0"

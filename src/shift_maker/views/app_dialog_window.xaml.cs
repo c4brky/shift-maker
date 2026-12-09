@@ -1,5 +1,6 @@
 // created by c4brky
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using ShiftMaker.Helpers;
 
@@ -26,7 +27,7 @@ public partial class AppDialogWindow : Window
         string? secondaryButtonText = null)
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, true);
+        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, WindowsThemeHelper.IsCurrentAppDarkTheme());
 
         Title = $"{title} — SHIFT MAKER";
         TxtTitle.Text = title;
@@ -60,33 +61,56 @@ public partial class AppDialogWindow : Window
         {
             case AppDialogKind.Warning:
                 TxtIcon.Text = "⚠️";
-                IconBadge.Background = new SolidColorBrush(Color.FromRgb(46, 34, 15));
-                IconBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(217, 119, 6));
+                IconBadge.SetResourceReference(Border.BackgroundProperty, "WarningBgBrush");
+                IconBadge.SetResourceReference(Border.BorderBrushProperty, "WarningBorderBrush");
                 break;
             case AppDialogKind.Error:
                 TxtIcon.Text = "❌";
-                IconBadge.Background = new SolidColorBrush(Color.FromRgb(50, 20, 24));
-                IconBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(220, 38, 38));
+                IconBadge.SetResourceReference(Border.BackgroundProperty, "ErrorBgBrush");
+                IconBadge.SetResourceReference(Border.BorderBrushProperty, "ErrorBorderBrush");
                 break;
             case AppDialogKind.Question:
                 TxtIcon.Text = "❓";
-                IconBadge.Background = new SolidColorBrush(Color.FromRgb(23, 37, 59));
-                IconBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(37, 99, 235));
+                IconBadge.SetResourceReference(Border.BackgroundProperty, "AccentLightBrush");
+                IconBadge.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
                 break;
             case AppDialogKind.Update:
                 TxtIcon.Text = "🚀";
-                IconBadge.Background = new SolidColorBrush(Color.FromRgb(18, 43, 34));
+                IconBadge.SetResourceReference(Border.BackgroundProperty, "SuccessBgBrush");
                 IconBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(16, 185, 129));
                 break;
             default:
                 TxtIcon.Text = "ℹ️";
-                IconBadge.Background = new SolidColorBrush(Color.FromRgb(23, 37, 59));
-                IconBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(37, 99, 235));
+                IconBadge.SetResourceReference(Border.BackgroundProperty, "AccentLightBrush");
+                IconBadge.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
                 break;
         }
     }
 
     public bool? SelectedOption { get; private set; }
+    public string? OptionalNoteText =>
+        ChkOptionalNote.IsChecked == true && !string.IsNullOrWhiteSpace(TxtOptionalNote.Text)
+            ? TxtOptionalNote.Text.Trim()
+            : null;
+
+    private void EnableOptionalNote(string checkboxLabel)
+    {
+        ChkOptionalNote.Content = checkboxLabel;
+        ChkOptionalNote.IsChecked = false;
+        TxtOptionalNote.Text = string.Empty;
+        TxtOptionalNote.IsEnabled = false;
+        TxtOptionalNote.Opacity = 0.55;
+        OptionalNotePanel.Visibility = Visibility.Visible;
+    }
+
+    private void ChkOptionalNote_Changed(object sender, RoutedEventArgs e)
+    {
+        bool enabled = ChkOptionalNote.IsChecked == true;
+        TxtOptionalNote.IsEnabled = enabled;
+        TxtOptionalNote.Opacity = enabled ? 1.0 : 0.55;
+        if (enabled)
+            TxtOptionalNote.Focus();
+    }
 
     private void BtnPrimary_Click(object sender, RoutedEventArgs e)
     {
@@ -139,6 +163,35 @@ public partial class AppDialogWindow : Window
         }
         dlg.ShowDialog();
         return dlg.SelectedOption;
+    }
+
+    public static (bool? Choice, string? NoteText) ShowChoiceWithOptionalNote(
+        Window owner,
+        string title,
+        string message,
+        string primaryText,
+        string secondaryText,
+        string noteCheckboxLabel,
+        AppDialogKind kind = AppDialogKind.Question,
+        string? cancelText = null)
+    {
+        var dlg = new AppDialogWindow(title, message, kind, null, null, primaryText) { Owner = owner };
+        dlg.EnableOptionalNote(noteCheckboxLabel);
+        if (!string.IsNullOrWhiteSpace(cancelText))
+        {
+            dlg.BtnAltPrimary.Content = secondaryText;
+            dlg.BtnAltPrimary.Visibility = Visibility.Visible;
+            dlg.BtnLeftCancel.Content = cancelText;
+            dlg.BtnLeftCancel.Visibility = Visibility.Visible;
+            dlg.BtnSecondary.IsCancel = false;
+        }
+        else
+        {
+            dlg.BtnSecondary.Content = secondaryText;
+            dlg.BtnSecondary.Visibility = Visibility.Visible;
+        }
+        dlg.ShowDialog();
+        return (dlg.SelectedOption, dlg.OptionalNoteText);
     }
 
     public static void ShowInfo(Window owner, string title, string message, string okText = "Tamam", AppDialogKind kind = AppDialogKind.Info, string? highlight = null)

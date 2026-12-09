@@ -868,4 +868,11 @@ public class AppState
     public CustomizationSettings Settings { get; set; } = new();
     public WeeklySchedule? CurrentSchedule { get; set; }
     public DateTime LastSavedAt { get; set; } = DateTime.Now;
+
+    public bool HasSavedWindowBounds { get; set; }
+    public double WindowLeft { get; set; }
+    public double WindowTop { get; set; }
+    public double WindowWidth { get; set; }
+    public double WindowHeight { get; set; }
+    public bool IsWindowMaximized { get; set; }
 }

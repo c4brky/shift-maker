@@ -53,12 +53,30 @@ public partial class MainWindow : Window
             PerformAutoSave();
         };
 
-        WindowsThemeHelper.ApplyResponsiveStartupBounds(this, 0.75);
+        _state = _persistence.LoadOrCreateDefaultState();
+        ApplyTheme(_state.Settings.ThemeMode);
+
+        WindowsThemeHelper.ApplySavedOrDefaultWindowBounds(
+            this,
+            _state.HasSavedWindowBounds,
+            _state.WindowLeft,
+            _state.WindowTop,
+            _state.WindowWidth,
+            _state.WindowHeight,
+            _state.IsWindowMaximized,
+            0.90);
+
         SourceInitialized += (_, _) =>
         {
-            WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, true);
-            WindowsThemeHelper.ApplyResponsiveStartupBounds(this, 0.75);
+            WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, _state.Settings.ThemeMode == AppThemeMode.Dark);
+            if (!_state.HasSavedWindowBounds)
+            {
+                WindowsThemeHelper.ApplyResponsiveStartupBounds(this, 0.90);
+            }
         };
+        SizeChanged += MainWindow_GeometryChanged;
+        LocationChanged += MainWindow_GeometryChanged;
+        StateChanged += MainWindow_GeometryChanged;
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
     }
@@ -68,8 +86,6 @@ public partial class MainWindow : Window
         _isLoadingUi = true;
 
         PopulateMainHourDropdowns();
-        _state = _persistence.LoadOrCreateDefaultState();
-        _state.Settings.ThemeMode = AppThemeMode.Dark;
         _history = _persistence.LoadHistory();
 
         DateTime suggestedWeekStart = WeekDateHelper.GetSuggestedWeekStart();
@@ -205,8 +221,63 @@ public partial class MainWindow : Window
         }
     }
 
+    private void MainWindow_GeometryChanged(object? sender, EventArgs e)
+    {
+        if (_isLoadingUi || !IsLoaded) return;
+        CaptureCurrentWindowBounds();
+        ScheduleAutoSave();
+    }
+
+    private void CaptureCurrentWindowBounds()
+    {
+        if (WindowState == WindowState.Maximized)
+        {
+            _state.IsWindowMaximized = true;
+            var rb = RestoreBounds;
+            if (!rb.IsEmpty && rb.Width >= 720 && rb.Height >= 500 &&
+                !double.IsNaN(rb.Left) && !double.IsInfinity(rb.Left) &&
+                !double.IsNaN(rb.Top) && !double.IsInfinity(rb.Top))
+            {
+                _state.WindowLeft = rb.Left;
+                _state.WindowTop = rb.Top;
+                _state.WindowWidth = rb.Width;
+                _state.WindowHeight = rb.Height;
+            }
+            _state.HasSavedWindowBounds = true;
+        }
+        else if (WindowState == WindowState.Normal)
+        {
+            _state.IsWindowMaximized = false;
+            if (Width >= 720 && Height >= 500 &&
+                !double.IsNaN(Left) && !double.IsInfinity(Left) &&
+                !double.IsNaN(Top) && !double.IsInfinity(Top))
+            {
+                _state.WindowLeft = Left;
+                _state.WindowTop = Top;
+                _state.WindowWidth = Width;
+                _state.WindowHeight = Height;
+                _state.HasSavedWindowBounds = true;
+            }
+        }
+        else if (WindowState == WindowState.Minimized)
+        {
+            var rb = RestoreBounds;
+            if (!rb.IsEmpty && rb.Width >= 720 && rb.Height >= 500 &&
+                !double.IsNaN(rb.Left) && !double.IsInfinity(rb.Left) &&
+                !double.IsNaN(rb.Top) && !double.IsInfinity(rb.Top))
+            {
+                _state.WindowLeft = rb.Left;
+                _state.WindowTop = rb.Top;
+                _state.WindowWidth = rb.Width;
+                _state.WindowHeight = rb.Height;
+                _state.HasSavedWindowBounds = true;
+            }
+        }
+    }
+
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        CaptureCurrentWindowBounds();
         _autoSaveTimer.Stop();
         PerformAutoSave();
     }
@@ -217,7 +288,8 @@ public partial class MainWindow : Window
         _isLoadingUi = true;
 
         BtnLanguage.Content = Lang == AppLanguage.En ? "EN" : "TR";
-        BtnLanguage.ToolTip = "Language: TR / EN";
+        BtnLanguage.ToolTip = LocalizationService.T(Lang, "Dil: TR / EN", "Language: TR / EN");
+        UpdateThemeButtonUi();
 
         UpdateInfoButtonVisual();
         UpdateSaveFolderUi();
@@ -334,17 +406,29 @@ public partial class MainWindow : Window
         ApplyLegendStyle(PillLegendPaid, LegendPaid, ShiftType.PaidLeave);
         ApplyLegendStyle(PillLegendUnpaid, LegendUnpaid, ShiftType.UnpaidLeave);
 
-        LblMainMorning.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(_state.Settings.MorningColorKey, ShiftType.Morning).Fg);
-        LblMainMid.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(_state.Settings.MidColorKey, ShiftType.Mid).Fg);
-        LblMainEvening.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(_state.Settings.EveningColorKey, ShiftType.Evening).Fg);
-        LblMainNight.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(_state.Settings.NightColorKey, ShiftType.Night).Fg);
-        LblMainFull.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(_state.Settings.FullColorKey, ShiftType.Full).Fg);
-        LblMainOvertime.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(_state.Settings.OvertimeColorKey, ShiftType.Overtime).Fg);
+        bool isDark = _state.Settings.ThemeMode == AppThemeMode.Dark;
+        Color GetHourLabelColor(string key, ShiftType st)
+        {
+            var preset = ShiftColorPalette.GetPreset(key, st);
+            if (isDark) return preset.Fg;
+            return Color.FromRgb(
+                (byte)Math.Round(preset.Border.R * 0.65),
+                (byte)Math.Round(preset.Border.G * 0.65),
+                (byte)Math.Round(preset.Border.B * 0.65));
+        }
+
+        LblMainMorning.Foreground = new SolidColorBrush(GetHourLabelColor(_state.Settings.MorningColorKey, ShiftType.Morning));
+        LblMainMid.Foreground = new SolidColorBrush(GetHourLabelColor(_state.Settings.MidColorKey, ShiftType.Mid));
+        LblMainEvening.Foreground = new SolidColorBrush(GetHourLabelColor(_state.Settings.EveningColorKey, ShiftType.Evening));
+        LblMainNight.Foreground = new SolidColorBrush(GetHourLabelColor(_state.Settings.NightColorKey, ShiftType.Night));
+        LblMainFull.Foreground = new SolidColorBrush(GetHourLabelColor(_state.Settings.FullColorKey, ShiftType.Full));
+        LblMainOvertime.Foreground = new SolidColorBrush(GetHourLabelColor(_state.Settings.OvertimeColorKey, ShiftType.Overtime));
     }
 
     private void ApplyLegendStyle(Border pill, TextBlock tb, ShiftType st)
     {
-        var (_, _, bg, border, fg) = ImageExportService.GetShiftColors(st, null, true, _state.Settings);
+        bool isDark = _state.Settings.ThemeMode == AppThemeMode.Dark;
+        var (_, _, bg, border, fg) = ImageExportService.GetShiftColors(st, null, isDark, _state.Settings);
         pill.Background = new SolidColorBrush(bg);
         pill.BorderBrush = new SolidColorBrush(border);
         tb.Foreground = new SolidColorBrush(fg);
@@ -1000,10 +1084,11 @@ public partial class MainWindow : Window
         for (int r = 0; r < rowCount; r++)
             ShiftTableGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        Color headerBg = Color.FromRgb(36, 39, 44);
-        Color rowEven = Color.FromRgb(28, 30, 34);
-        Color rowOdd = Color.FromRgb(33, 36, 41);
-        Color lineColor = Color.FromRgb(47, 51, 59);
+        bool isDark = _state.Settings.ThemeMode == AppThemeMode.Dark;
+        Color headerBg = isDark ? Color.FromRgb(36, 39, 44) : Color.FromRgb(216, 223, 234);
+        Color rowEven = isDark ? Color.FromRgb(28, 30, 34) : Color.FromRgb(247, 249, 252);
+        Color rowOdd = isDark ? Color.FromRgb(33, 36, 41) : Color.FromRgb(233, 238, 246);
+        Color lineColor = Colors.Black;
 
         AddHeaderCell(0, LocalizationService.T(Lang, "PERSONEL", "STAFF"), false, headerBg, lineColor);
         for (int d = 0; d < 7; d++)
@@ -1066,13 +1151,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private static Thickness GetInnerGridBorderThickness(Grid grid, int row, int col)
+    {
+        bool isLastCol = col >= grid.ColumnDefinitions.Count - 1;
+        bool isLastRow = row >= grid.RowDefinitions.Count - 1;
+        return new Thickness(0, 0, isLastCol ? 0 : 1, isLastRow ? 0 : 1);
+    }
+
     private void AddHeaderCell(int col, string text, bool centered, Color bg, Color lineColor)
     {
         var border = new Border
         {
             Background = new SolidColorBrush(bg),
             BorderBrush = new SolidColorBrush(lineColor),
-            BorderThickness = new Thickness(0, 0, 1, 1),
+            BorderThickness = GetInnerGridBorderThickness(ShiftTableGrid, 0, col),
             Padding = new Thickness(8, 10, 8, 10)
         };
         var tb = new TextBlock
@@ -1097,7 +1189,7 @@ public partial class MainWindow : Window
         {
             Background = new SolidColorBrush(bg),
             BorderBrush = new SolidColorBrush(lineColor),
-            BorderThickness = new Thickness(0, 0, 1, 1),
+            BorderThickness = GetInnerGridBorderThickness(ShiftTableGrid, row, 0),
             Padding = new Thickness(10, 10, 10, 10)
         };
         var tb = new TextBlock
@@ -1145,7 +1237,8 @@ public partial class MainWindow : Window
         schedule.CustomPaidLeaveLabel = _state.Settings.CustomPaidLeaveLabel;
         schedule.CustomUnpaidLeaveLabel = _state.Settings.CustomUnpaidLeaveLabel;
 
-        var (label, timeText, pillBg, pillBorder, pillFg) = ImageExportService.GetShiftColors(st, schedule, true);
+        bool isDark = _state.Settings.ThemeMode == AppThemeMode.Dark;
+        var (label, timeText, pillBg, pillBorder, pillFg) = ImageExportService.GetShiftColors(st, schedule, isDark);
         if (st.IsAnyLeave() && !schedule.ShowHoursInTable)
         {
             label = LocalizationService.GetShiftLabel(st, Lang, true);
@@ -1156,8 +1249,8 @@ public partial class MainWindow : Window
         {
             Background = new SolidColorBrush(rowBg),
             BorderBrush = new SolidColorBrush(lineColor),
-            BorderThickness = new Thickness(0, 0, 1, 1),
-            Padding = new Thickness(5)
+            BorderThickness = GetInnerGridBorderThickness(ShiftTableGrid, rowIdx + 1, dayIdx + 1),
+            Padding = new Thickness(0)
         };
 
         var scaleTransform = new ScaleTransform(1.0, 1.0);
@@ -1165,9 +1258,11 @@ public partial class MainWindow : Window
         {
             Background = new SolidColorBrush(pillBg),
             BorderBrush = new SolidColorBrush(pillBorder),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(6, 6, 6, 6),
+            BorderThickness = new Thickness(1.5),
+            CornerRadius = new CornerRadius(0),
+            Padding = new Thickness(6, 7, 6, 7),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
             Cursor = Cursors.Hand,
             RenderTransform = scaleTransform,
             RenderTransformOrigin = new Point(0.5, 0.5),
@@ -1319,7 +1414,7 @@ public partial class MainWindow : Window
 
         try
         {
-            string imgPath = _exporter.ExportScheduleImage(schedule, _state.SaveFolderPath, _state.Settings.ExportFormat, AppThemeMode.Dark);
+            string imgPath = _exporter.ExportScheduleImage(schedule, _state.SaveFolderPath, _state.Settings.ExportFormat, _state.Settings.ThemeMode);
             schedule.ImageFilePath = imgPath;
         }
         catch
@@ -1357,36 +1452,37 @@ public partial class MainWindow : Window
         {
             Background = new SolidColorBrush(rowBg),
             BorderBrush = new SolidColorBrush(lineColor),
-            BorderThickness = new Thickness(0, 0, 1, 1),
-            Padding = new Thickness(5)
+            BorderThickness = GetInnerGridBorderThickness(ShiftTableGrid, row, col),
+            Padding = new Thickness(0)
         };
 
+        bool isDark = _state.Settings.ThemeMode == AppThemeMode.Dark;
         Border pill;
         if (isSpecialLeave && person.GetSpecialLeaveShiftType() is ShiftType specialSt)
         {
-            var (l1, l2, bg, bd, fg) = ImageExportService.GetShiftColors(specialSt, null, true, _state.Settings);
+            var (l1, l2, bg, bd, fg) = ImageExportService.GetShiftColors(specialSt, null, isDark, _state.Settings);
             pill = CreateDraftPill(l1, _state.Settings.ShowHoursInTable ? l2 : null, bg, bd, fg, true);
         }
         else if (isKnownLeave)
         {
-            var (l1, l2, bg, bd, fg) = ImageExportService.GetShiftColors(ShiftType.Off, null, true, _state.Settings);
+            var (l1, l2, bg, bd, fg) = ImageExportService.GetShiftColors(ShiftType.Off, null, isDark, _state.Settings);
             pill = CreateDraftPill(l1, _state.Settings.ShowHoursInTable ? l2 : null, bg, bd, fg, true);
         }
         else if (isKnownFull)
         {
-            var (lbl, sub, bg, bd, fg) = ImageExportService.GetShiftColors(ShiftType.Full, null, true, _state.Settings);
+            var (lbl, sub, bg, bd, fg) = ImageExportService.GetShiftColors(ShiftType.Full, null, isDark, _state.Settings);
             pill = CreateDraftPill(lbl, _state.Settings.ShowHoursInTable ? sub : null, bg, bd, fg, true);
         }
         else if (isKnownOvertime)
         {
-            var (lbl, sub, bg, bd, fg) = ImageExportService.GetShiftColors(ShiftType.Overtime, null, true, _state.Settings);
+            var (lbl, sub, bg, bd, fg) = ImageExportService.GetShiftColors(ShiftType.Overtime, null, isDark, _state.Settings);
             pill = CreateDraftPill(lbl, _state.Settings.ShowHoursInTable ? sub : null, bg, bd, fg, true);
         }
         else
         {
-            Color bg = Color.FromRgb(36, 39, 44);
-            Color bd = Color.FromRgb(54, 58, 66);
-            Color fg = Color.FromRgb(110, 119, 133);
+            Color bg = isDark ? Color.FromRgb(36, 39, 44) : Color.FromRgb(226, 232, 240);
+            Color bd = isDark ? Color.FromRgb(54, 58, 66) : Color.FromRgb(176, 188, 207);
+            Color fg = isDark ? Color.FromRgb(110, 119, 133) : Color.FromRgb(51, 65, 85);
             pill = CreateDraftPill(LocalizationService.T(Lang, "Bekliyor", "Pending"), null, bg, bd, fg, false);
         }
 
@@ -1424,9 +1520,11 @@ public partial class MainWindow : Window
         {
             Background = new SolidColorBrush(bg),
             BorderBrush = new SolidColorBrush(border),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(6, 6, 6, 6),
+            BorderThickness = new Thickness(1.5),
+            CornerRadius = new CornerRadius(0),
+            Padding = new Thickness(6, 7, 6, 7),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
             Child = sp
         };
     }
@@ -1437,7 +1535,7 @@ public partial class MainWindow : Window
         {
             Background = new SolidColorBrush(rowBg),
             BorderBrush = new SolidColorBrush(lineColor),
-            BorderThickness = new Thickness(0, 0, 1, 1),
+            BorderThickness = GetInnerGridBorderThickness(ShiftTableGrid, row, col),
             Padding = new Thickness(6, 8, 6, 8)
         };
         var tb = new TextBlock
@@ -1651,6 +1749,48 @@ public partial class MainWindow : Window
         RenderShiftTable();
         RenderHistoryList();
         ScheduleAutoSave();
+    }
+
+    private void BtnTheme_Click(object sender, RoutedEventArgs e)
+    {
+        var next = _state.Settings.ThemeMode == AppThemeMode.Dark
+            ? AppThemeMode.Light
+            : AppThemeMode.Dark;
+        _state.Settings.ThemeMode = next;
+        ApplyTheme(next);
+        RenderShiftTable();
+        RenderHistoryList();
+        ScheduleAutoSave();
+    }
+
+    private void ApplyTheme(AppThemeMode mode)
+    {
+        bool isDark = mode == AppThemeMode.Dark;
+        string themeUri = isDark ? "themes/dark_theme.xaml" : "themes/light_theme.xaml";
+
+        var merged = Application.Current?.Resources?.MergedDictionaries;
+        if (merged != null)
+        {
+            var newThemeDict = new ResourceDictionary { Source = new Uri(themeUri, UriKind.Relative) };
+            if (merged.Count > 0)
+                merged[0] = newThemeDict;
+            else
+                merged.Add(newThemeDict);
+        }
+
+        WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, isDark);
+        UpdateThemeButtonUi();
+        UpdateLegendPillColors();
+    }
+
+    private void UpdateThemeButtonUi()
+    {
+        if (BtnTheme == null) return;
+        bool isDark = _state.Settings.ThemeMode == AppThemeMode.Dark;
+        BtnTheme.Content = isDark
+            ? LocalizationService.T(Lang, "🌙 Koyu", "🌙 Dark")
+            : LocalizationService.T(Lang, "☀ Açık", "☀ Light");
+        BtnTheme.ToolTip = LocalizationService.T(Lang, "Tema: Koyu / Açık", "Theme: Dark / Light");
     }
 
     private void BtnSecretHeart_Click(object sender, RoutedEventArgs e)
@@ -1949,16 +2089,16 @@ public partial class MainWindow : Window
         if (_state.HasUserChosenSaveFolder)
         {
             BtnSelectFolder.Content = LocalizationService.T(Lang, "Seçildi", "Selected");
-            BtnSelectFolder.Background = new SolidColorBrush(Color.FromRgb(18, 43, 34));
+            BtnSelectFolder.SetResourceReference(Control.BackgroundProperty, "SuccessBgBrush");
             BtnSelectFolder.BorderBrush = new SolidColorBrush(Color.FromRgb(16, 185, 129));
-            BtnSelectFolder.Foreground = new SolidColorBrush(Color.FromRgb(110, 231, 183));
+            BtnSelectFolder.SetResourceReference(Control.ForegroundProperty, "SuccessTextBrush");
         }
         else
         {
             BtnSelectFolder.Content = LocalizationService.T(Lang, "Seç", "Select");
-            BtnSelectFolder.Background = new SolidColorBrush(Color.FromRgb(51, 23, 29));
-            BtnSelectFolder.BorderBrush = new SolidColorBrush(Color.FromRgb(239, 68, 68));
-            BtnSelectFolder.Foreground = new SolidColorBrush(Color.FromRgb(252, 165, 165));
+            BtnSelectFolder.SetResourceReference(Control.BackgroundProperty, "ErrorBgBrush");
+            BtnSelectFolder.SetResourceReference(Control.BorderBrushProperty, "ErrorBorderBrush");
+            BtnSelectFolder.SetResourceReference(Control.ForegroundProperty, "ErrorTextBrush");
         }
     }
 
@@ -2012,9 +2152,9 @@ public partial class MainWindow : Window
         if (_state.HasUserSelectedDate)
         {
             BtnDateRangeToggle.Content = LocalizationService.T(Lang, "📅 Tarih Seçildi", "📅 Date Selected");
-            BtnDateRangeToggle.Background = new SolidColorBrush(Color.FromRgb(18, 43, 34));
+            BtnDateRangeToggle.SetResourceReference(Control.BackgroundProperty, "SuccessBgBrush");
             BtnDateRangeToggle.BorderBrush = new SolidColorBrush(Color.FromRgb(16, 185, 129));
-            BtnDateRangeToggle.Foreground = new SolidColorBrush(Color.FromRgb(110, 231, 183));
+            BtnDateRangeToggle.SetResourceReference(Control.ForegroundProperty, "SuccessTextBrush");
         }
         else
         {
@@ -2100,15 +2240,75 @@ public partial class MainWindow : Window
 
     private void BtnCustomize_Click(object sender, RoutedEventArgs e)
     {
+        var previousSettings = _state.Settings.Clone();
         var dlg = new CustomizeWindow(_state.Settings, _state.People, _state.TargetStartDate, _latestUpdateCheck) { Owner = this };
         if (dlg.ShowDialog() == true)
         {
             _state.Settings = dlg.WorkingSettings;
-            _state.Settings.ThemeMode = AppThemeMode.Dark;
+            bool invalidateSchedule = HasScheduleAffectingChanges(previousSettings, _state.Settings);
+            if (!invalidateSchedule && _state.CurrentSchedule != null)
+            {
+                _state.CurrentSchedule.ShowHoursInTable = _state.Settings.ShowHoursInTable;
+                _state.CurrentSchedule.ShowSummaryColumns = _state.Settings.ShowSummaryColumns;
+            }
             SyncUiFromState();
+            ApplyTheme(_state.Settings.ThemeMode);
             ApplyLanguage();
-            OnInputsChanged(invalidateSchedule: true);
+            OnInputsChanged(invalidateSchedule: invalidateSchedule);
         }
+    }
+
+    private static bool HasScheduleAffectingChanges(CustomizationSettings a, CustomizationSettings b)
+    {
+        if (a.EnableLeaveCustomization != b.EnableLeaveCustomization ||
+            a.BulkLastDayLeave != b.BulkLastDayLeave ||
+            a.NoLeaveForAll != b.NoLeaveForAll ||
+            a.RandomLeaveScope != b.RandomLeaveScope ||
+            a.AllowLeaveOverlap != b.AllowLeaveOverlap ||
+            a.EnableFullShifts != b.EnableFullShifts ||
+            a.EnableOvertimeShifts != b.EnableOvertimeShifts ||
+            a.EnableDistributionCustomization != b.EnableDistributionCustomization ||
+            a.DailyMorningCount != b.DailyMorningCount ||
+            a.DailyMidCount != b.DailyMidCount ||
+            a.DailyEveningCount != b.DailyEveningCount ||
+            a.DailyNightCount != b.DailyNightCount ||
+            a.DailyFullCount != b.DailyFullCount ||
+            a.DailyOvertimeCount != b.DailyOvertimeCount ||
+            a.MandatoryShiftType != b.MandatoryShiftType ||
+            a.OverflowShiftType != b.OverflowShiftType ||
+            a.TwoWorkerPreferEvening != b.TwoWorkerPreferEvening ||
+            a.EnableRuleBeforeAfterLeave != b.EnableRuleBeforeAfterLeave ||
+            a.EnableFairEarlyDistribution != b.EnableFairEarlyDistribution ||
+            a.EnableHistoryComparison != b.EnableHistoryComparison ||
+            a.AllowHistoryRelaxation != b.AllowHistoryRelaxation ||
+            a.AvoidNightToMorning != b.AvoidNightToMorning ||
+            a.MaxConsecutiveMorning != b.MaxConsecutiveMorning ||
+            a.MaxConsecutiveEvening != b.MaxConsecutiveEvening)
+        {
+            return true;
+        }
+
+        if (!AreDayPersonListsEqual(a.FullPersonIdsByDay, b.FullPersonIdsByDay) ||
+            !AreDayPersonListsEqual(a.OvertimePersonIdsByDay, b.OvertimePersonIdsByDay))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool AreDayPersonListsEqual(List<List<string>>? left, List<List<string>>? right)
+    {
+        if (ReferenceEquals(left, right)) return true;
+        if (left == null || right == null || left.Count != right.Count) return false;
+        for (int i = 0; i < left.Count; i++)
+        {
+            var l = left[i] ?? new List<string>();
+            var r = right[i] ?? new List<string>();
+            if (l.Count != r.Count || !l.SequenceEqual(r, StringComparer.Ordinal))
+                return false;
+        }
+        return true;
     }
 
     private void BtnGenerate_Click(object sender, RoutedEventArgs e)
@@ -2163,7 +2363,7 @@ public partial class MainWindow : Window
 
         try
         {
-            string imgPath = _exporter.ExportScheduleImage(schedule, _state.SaveFolderPath, _state.Settings.ExportFormat, AppThemeMode.Dark);
+            string imgPath = _exporter.ExportScheduleImage(schedule, _state.SaveFolderPath, _state.Settings.ExportFormat, _state.Settings.ThemeMode);
             schedule.ImageFilePath = imgPath;
         }
         catch (Exception ex)
@@ -2218,7 +2418,7 @@ public partial class MainWindow : Window
         var schedule = _state.CurrentSchedule;
         if (schedule == null) return;
 
-        bool? orientationChoice = AppDialogWindow.ShowChoice(
+        var (orientationChoice, signatureNote) = AppDialogWindow.ShowChoiceWithOptionalNote(
             this,
             LocalizationService.T(Lang, "İmza ve Kabul Formu", "Signature & Acceptance Form"),
             LocalizationService.T(
@@ -2227,6 +2427,7 @@ public partial class MainWindow : Window
                 "The signature & acceptance form will be generated as a PDF.\nPlease choose the page orientation:"),
             LocalizationService.T(Lang, "Yatay (A4)", "Landscape (A4)"),
             LocalizationService.T(Lang, "Dikey (A4)", "Portrait (A4)"),
+            LocalizationService.T(Lang, "Açıklama eklemek ister misiniz?", "Would you like to add a note?"),
             AppDialogKind.Question,
             cancelText: LocalizationService.T(Lang, "İptal", "Cancel"));
 
@@ -2239,7 +2440,7 @@ public partial class MainWindow : Window
                 ? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
                 : _state.SaveFolderPath;
 
-            string pdfPath = _signaturePdfService.ExportSignatureFormPdf(schedule, targetFolder, isLandscape, Lang);
+            string pdfPath = _signaturePdfService.ExportSignatureFormPdf(schedule, targetFolder, isLandscape, Lang, signatureNote);
 
             bool openNow = AppDialogWindow.ShowConfirm(
                 this,
@@ -2298,7 +2499,7 @@ public partial class MainWindow : Window
             _state.CurrentSchedule.CustomPaidLeaveLabel = _state.Settings.CustomPaidLeaveLabel;
             _state.CurrentSchedule.CustomUnpaidLeaveLabel = _state.Settings.CustomUnpaidLeaveLabel;
 
-            string imgPath = _exporter.ExportScheduleImage(_state.CurrentSchedule, _state.SaveFolderPath, format, AppThemeMode.Dark);
+            string imgPath = _exporter.ExportScheduleImage(_state.CurrentSchedule, _state.SaveFolderPath, format, _state.Settings.ThemeMode);
             _state.CurrentSchedule.ImageFilePath = imgPath;
             RenderShiftTable();
             PerformAutoSave();

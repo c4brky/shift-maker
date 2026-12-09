@@ -38,7 +38,8 @@ public class SignatureFormPdfService
         WeeklySchedule schedule,
         string targetFolder,
         bool isLandscape,
-        AppLanguage? uiLanguage = null)
+        AppLanguage? uiLanguage = null,
+        string? signatureNote = null)
     {
         Directory.CreateDirectory(targetFolder);
 
@@ -63,7 +64,8 @@ public class SignatureFormPdfService
         double pagePtW = isLandscape ? 841.89 : 595.28;
         double pagePtH = isLandscape ? 595.28 : 841.89;
 
-        var pages = PaginateElements(schedule, pageDipH, isLandscape);
+        double sigRowH = ComputeSignatureRowHeight(contentW, nameColW, isLandscape, signatureNote);
+        var pages = PaginateElements(schedule, pageDipH, isLandscape, sigRowH);
         int totalPages = pages.Count;
 
         var renderedPages = new List<(byte[] CompressedGray, int PixelW, int PixelH)>(totalPages);
@@ -78,7 +80,9 @@ public class SignatureFormPdfService
                 pageDipW,
                 pageDipH,
                 contentW,
-                nameColW);
+                nameColW,
+                sigRowH,
+                signatureNote);
 
             renderedPages.Add(RenderVisualToCompressedGrayscale(visual, pageDipW, pageDipH));
         }
@@ -87,10 +91,34 @@ public class SignatureFormPdfService
         return filePath;
     }
 
+    private static double ComputeSignatureRowHeight(
+        double contentW,
+        double nameColW,
+        bool isLandscape,
+        string? signatureNote)
+    {
+        double baseH = isLandscape ? 28.0 : 30.0;
+        if (string.IsNullOrWhiteSpace(signatureNote))
+            return baseH;
+
+        double noteColW = Math.Max(80.0, (contentW - 1.0 - nameColW) * (6.0 / 7.0) - 10.0);
+        var tb = new TextBlock
+        {
+            Text = signatureNote.Trim(),
+            FontFamily = DocFont,
+            FontSize = 9.0,
+            TextWrapping = TextWrapping.Wrap,
+            Width = noteColW
+        };
+        tb.Measure(new Size(noteColW, double.PositiveInfinity));
+        return Math.Max(baseH, Math.Ceiling(tb.DesiredSize.Height) + 10.0);
+    }
+
     private static List<List<PageElement>> PaginateElements(
         WeeklySchedule schedule,
         double pageDipH,
-        bool isLandscape)
+        bool isLandscape,
+        double sigRowH)
     {
         const double firstHeaderH = 56.0;
         const double contHeaderH = 30.0;
@@ -99,7 +127,6 @@ public class SignatureFormPdfService
         double shiftRowH = schedule.ShowHoursInTable ? 32.0 : 26.0;
         const double sigTitleH = 28.0;
         const double sigHeaderH = 28.0;
-        double sigRowH = isLandscape ? 28.0 : 30.0;
 
         double bodyTopFirst = PageMargin + firstHeaderH;
         double bodyTopCont = PageMargin + contHeaderH;
@@ -175,7 +202,9 @@ public class SignatureFormPdfService
         double pageDipW,
         double pageDipH,
         double contentW,
-        double nameColW)
+        double nameColW,
+        double sigRowH,
+        string? signatureNote)
     {
         var root = new Grid
         {
@@ -206,8 +235,6 @@ public class SignatureFormPdfService
         Grid? activeShiftGrid = null;
         Grid? activeSigGrid = null;
         double shiftRowH = schedule.ShowHoursInTable ? 32.0 : 26.0;
-        bool isLandscape = pageDipW > pageDipH;
-        double sigRowH = isLandscape ? 28.0 : 30.0;
 
         foreach (var el in elements)
         {
@@ -247,7 +274,7 @@ public class SignatureFormPdfService
 
                 case PageElementKind.SignatureRow:
                     if (activeSigGrid != null && el.Row != null)
-                        AddSignaturePersonRow(activeSigGrid, el.Row, el.RowNumber, sigRowH);
+                        AddSignaturePersonRow(activeSigGrid, el.Row, el.RowNumber, sigRowH, signatureNote);
                     break;
             }
         }
@@ -425,13 +452,18 @@ public class SignatureFormPdfService
         AddCell(grid, rowIdx, 2, LocalizationService.T(lang, "İMZA", "SIGNATURE"), isBold: true, fontSize: 9.2, alignLeft: false);
     }
 
-    private static void AddSignaturePersonRow(Grid grid, PersonWeekSchedule person, int rowNumber, double rowHeight)
+    private static void AddSignaturePersonRow(
+        Grid grid,
+        PersonWeekSchedule person,
+        int rowNumber,
+        double rowHeight,
+        string? signatureNote)
     {
         int rowIdx = grid.RowDefinitions.Count;
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(rowHeight) });
 
         AddCell(grid, rowIdx, 0, person.PersonName, isBold: false, fontSize: 9.0, alignLeft: true);
-        AddCell(grid, rowIdx, 1, string.Empty, isBold: false, fontSize: 9.0, alignLeft: true);
+        AddCell(grid, rowIdx, 1, signatureNote ?? string.Empty, isBold: false, fontSize: 9.0, alignLeft: true, wrapText: true);
         AddCell(grid, rowIdx, 2, string.Empty, isBold: false, fontSize: 9.0, alignLeft: false);
     }
 
@@ -442,14 +474,15 @@ public class SignatureFormPdfService
         string text,
         bool isBold,
         double fontSize,
-        bool alignLeft)
+        bool alignLeft,
+        bool wrapText = false)
     {
         var border = new Border
         {
             BorderBrush = BlackBrush,
             BorderThickness = new Thickness(0, 0, 1, 1),
             Background = WhiteBrush,
-            Padding = new Thickness(5, 2, 5, 2)
+            Padding = new Thickness(5, 3, 5, 3)
         };
 
         if (!string.IsNullOrEmpty(text))
@@ -464,7 +497,8 @@ public class SignatureFormPdfService
                 TextAlignment = alignLeft ? TextAlignment.Left : TextAlignment.Center,
                 HorizontalAlignment = alignLeft ? HorizontalAlignment.Left : HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis
+                TextWrapping = wrapText ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                TextTrimming = wrapText ? TextTrimming.None : TextTrimming.CharacterEllipsis
             };
         }
 

@@ -40,7 +40,7 @@
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="InfoBd"
                                         Background="{DynamicResource SubtleFillBrush}"
-                                        BorderBrush="#3B404A"
+                                        BorderBrush="{DynamicResource ControlBorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius="8"
                                         Height="34">
@@ -135,16 +135,32 @@
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button x:Name="BtnLanguage"
-                                Content="TR"
-                                Width="38"
+                        <Border Background="{DynamicResource ControlBgBrush}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
                                 Height="34"
-                                Padding="0"
-                                FontSize="12.5"
-                                FontWeight="SemiBold"
-                                Style="{StaticResource SecondaryButton}"
-                                Margin="0,0,8,0"
-                                Click="BtnLanguage_Click"/>
+                                Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="BtnLanguage"
+                                        Content="TR"
+                                        Width="38"
+                                        Height="32"
+                                        Padding="0"
+                                        Style="{StaticResource SplitLeftButton}"
+                                        Click="BtnLanguage_Click"/>
+                                <Border Width="1"
+                                        Background="{DynamicResource ControlBorderBrush}"
+                                        Margin="0,5"/>
+                                <Button x:Name="BtnTheme"
+                                        Content="🌙 Koyu"
+                                        MinWidth="68"
+                                        Height="32"
+                                        Padding="10,0"
+                                        Style="{StaticResource SplitRightButton}"
+                                        Click="BtnTheme_Click"/>
+                            </StackPanel>
+                        </Border>
                         <Button x:Name="BtnCustomize"
                                 Content="⚙ ÖZELLEŞTİR"
                                 Style="{StaticResource SecondaryButton}"
@@ -681,7 +697,7 @@
                                   HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Auto">
                         <Border BorderBrush="{DynamicResource CardBorderBrush}"
-                                BorderThickness="1"
+                                BorderThickness="0"
                                 CornerRadius="10"
                                 ClipToBounds="True"
                                 VerticalAlignment="Top">
@@ -699,8 +715,8 @@
                                     Width="0"
                                     Opacity="0"
                                     ClipToBounds="True"
-                                    Background="#351621"
-                                    BorderBrush="#E11D48"
+                                    Background="{DynamicResource ErrorBgBrush}"
+                                    BorderBrush="{DynamicResource ErrorBorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="16"
                                     Height="30"
@@ -710,7 +726,7 @@
                                            Text="c4brky &lt;3"
                                            FontSize="11.5"
                                            FontWeight="SemiBold"
-                                           Foreground="#FDA4AF"
+                                           Foreground="{DynamicResource ErrorTextBrush}"
                                            VerticalAlignment="Center"
                                            HorizontalAlignment="Center"
                                            Margin="12,0"
@@ -727,22 +743,22 @@
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="HeartBd"
-                                                    Background="#24272C"
-                                                    BorderBrush="#3B404A"
+                                                    Background="{DynamicResource SubtleFillBrush}"
+                                                    BorderBrush="{DynamicResource ControlBorderBrush}"
                                                     BorderThickness="1"
                                                     CornerRadius="15">
                                                 <TextBlock x:Name="HeartGlyph"
                                                            Text="♥"
                                                            FontSize="13.5"
-                                                           Foreground="#FB7185"
+                                                           Foreground="#E11D48"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="HeartBd" Property="Background" Value="#351621"/>
+                                                    <Setter TargetName="HeartBd" Property="Background" Value="{DynamicResource ErrorBgBrush}"/>
                                                     <Setter TargetName="HeartBd" Property="BorderBrush" Value="#E11D48"/>
-                                                    <Setter TargetName="HeartGlyph" Property="Foreground" Value="#FDA4AF"/>
+                                                    <Setter TargetName="HeartGlyph" Property="Foreground" Value="#F43F5E"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -757,8 +773,8 @@
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="InfoBd"
-                                                    Background="#24272C"
-                                                    BorderBrush="#3B404A"
+                                                    Background="{DynamicResource AccentLightBrush}"
+                                                    BorderBrush="{DynamicResource AccentBrush}"
                                                     BorderThickness="1"
                                                     CornerRadius="15">
                                                 <TextBlock x:Name="InfoGlyph"
@@ -766,15 +782,15 @@
                                                            FontSize="14"
                                                            FontWeight="Bold"
                                                            FontStyle="Italic"
-                                                           Foreground="#60A5FA"
+                                                           Foreground="{DynamicResource AccentBrush}"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="InfoBd" Property="Background" Value="#2D3138"/>
-                                                    <Setter TargetName="InfoBd" Property="BorderBrush" Value="#60A5FA"/>
-                                                    <Setter TargetName="InfoGlyph" Property="Foreground" Value="#93C5FD"/>
+                                                    <Setter TargetName="InfoBd" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                                    <Setter TargetName="InfoBd" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/>
+                                                    <Setter TargetName="InfoGlyph" Property="Foreground" Value="White"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>

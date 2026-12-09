@@ -66,18 +66,18 @@ public static class UpdateCheckService
 
     static UpdateCheckService()
     {
-        Http.DefaultRequestHeaders.UserAgent.ParseAdd("ShiftMaker-VersionCheck/3.8");
+        Http.DefaultRequestHeaders.UserAgent.ParseAdd("ShiftMaker-VersionCheck/3.9");
         Http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         Http.DefaultRequestHeaders.CacheControl = new CacheControlHeaderValue { NoCache = true };
 
-        NoRedirectHttp.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) ShiftMaker/3.8");
+        NoRedirectHttp.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) ShiftMaker/3.9");
         NoRedirectHttp.DefaultRequestHeaders.CacheControl = new CacheControlHeaderValue { NoCache = true };
     }
 
     public static Version GetCurrentVersion()
     {
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
-        if (ver == null) return new Version(3, 8, 0);
+        if (ver == null) return new Version(3, 9, 0);
         return new Version(ver.Major, ver.Minor, Math.Max(0, ver.Build));
     }
 

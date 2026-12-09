@@ -29,7 +29,7 @@ public class ImageExportService
         const double width = 1420;
         visual.Width = width;
         visual.Measure(new Size(width, double.PositiveInfinity));
-        double height = Math.Max(440, visual.DesiredSize.Height);
+        double height = Math.Ceiling(visual.DesiredSize.Height);
         visual.Arrange(new Rect(0, 0, width, height));
         visual.UpdateLayout();
 
@@ -54,20 +54,20 @@ public class ImageExportService
 
     private static Border BuildExportVisual(WeeklySchedule schedule, AppThemeMode themeMode)
     {
-        bool dark = true;
+        bool dark = themeMode == AppThemeMode.Dark;
         var lang = schedule.Language;
 
-        var bgBrush = new SolidColorBrush(Color.FromRgb(20, 21, 24));
-        var cardBrush = new SolidColorBrush(Color.FromRgb(28, 30, 34));
-        var borderBrush = new SolidColorBrush(Color.FromRgb(47, 51, 59));
-        var headerCellBg = Color.FromRgb(36, 39, 44);
-        var rowEvenBg = Color.FromRgb(28, 30, 34);
-        var rowOddBg = Color.FromRgb(33, 36, 41);
-        var cellLineColor = Color.FromRgb(47, 51, 59);
+        var bgBrush = new SolidColorBrush(dark ? Color.FromRgb(20, 21, 24) : Color.FromRgb(213, 220, 230));
+        var cardBrush = new SolidColorBrush(dark ? Color.FromRgb(28, 30, 34) : Color.FromRgb(247, 249, 252));
+        var borderBrush = new SolidColorBrush(dark ? Color.FromRgb(47, 51, 59) : Color.FromRgb(176, 188, 207));
+        var headerCellBg = dark ? Color.FromRgb(36, 39, 44) : Color.FromRgb(216, 223, 234);
+        var rowEvenBg = dark ? Color.FromRgb(28, 30, 34) : Color.FromRgb(247, 249, 252);
+        var rowOddBg = dark ? Color.FromRgb(33, 36, 41) : Color.FromRgb(233, 238, 246);
+        var cellLineColor = Colors.Black;
 
-        var textDark = new SolidColorBrush(Color.FromRgb(241, 243, 245));
-        var textMuted = new SolidColorBrush(Color.FromRgb(160, 168, 180));
-        var accentBrush = new SolidColorBrush(Color.FromRgb(96, 165, 250));
+        var textDark = new SolidColorBrush(dark ? Color.FromRgb(241, 243, 245) : Color.FromRgb(15, 23, 42));
+        var textMuted = new SolidColorBrush(dark ? Color.FromRgb(160, 168, 180) : Color.FromRgb(71, 85, 105));
+        var accentBrush = new SolidColorBrush(dark ? Color.FromRgb(96, 165, 250) : Color.FromRgb(29, 78, 216));
 
         bool showFull = schedule.HasFullShifts || schedule.Rows.Any(r => r.FullCount > 0 || r.Days.Any(d => d == ShiftType.Full));
         bool showNight = schedule.Rows.Any(r => r.Days.Any(d => d == ShiftType.Night));
@@ -111,15 +111,15 @@ public class ImageExportService
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 8, 0, 0)
         };
-        var brandPill = CreateBrandMetaPill(textDark);
+        var brandPill = CreateBrandMetaPill(textDark, dark);
         brandPill.Margin = new Thickness(0, 0, 8, 0);
         metaRow.Children.Add(brandPill);
 
-        var staffPill = CreateHeaderMetaPill($"👥  {schedule.Rows.Count} {staffWord}", textDark);
+        var staffPill = CreateHeaderMetaPill($"👥  {schedule.Rows.Count} {staffWord}", textDark, dark);
         staffPill.Margin = new Thickness(0, 0, 8, 0);
         metaRow.Children.Add(staffPill);
 
-        metaRow.Children.Add(CreateHeaderMetaPill($"💾  {savedWord}: {createdDateStr}", textDark));
+        metaRow.Children.Add(CreateHeaderMetaPill($"💾  {savedWord}: {createdDateStr}", textDark, dark));
 
         titleStack.Children.Add(metaRow);
         Grid.SetColumn(titleStack, 0);
@@ -130,15 +130,15 @@ public class ImageExportService
             Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Center
         };
-        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Morning, lang, true, null, schedule).ToUpper(culture), schedule.MorningTime.Formatted, ShiftType.Morning, schedule));
-        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Mid, lang, true, null, schedule).ToUpper(culture), schedule.MidTime.Formatted, ShiftType.Mid, schedule));
-        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Evening, lang, true, null, schedule).ToUpper(culture), schedule.EveningTime.Formatted, ShiftType.Evening, schedule));
+        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Morning, lang, true, null, schedule).ToUpper(culture), schedule.MorningTime.Formatted, ShiftType.Morning, schedule, dark));
+        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Mid, lang, true, null, schedule).ToUpper(culture), schedule.MidTime.Formatted, ShiftType.Mid, schedule, dark));
+        legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Evening, lang, true, null, schedule).ToUpper(culture), schedule.EveningTime.Formatted, ShiftType.Evening, schedule, dark));
         if (showNight)
-            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Night, lang, true, null, schedule).ToUpper(culture), schedule.NightTime.Formatted, ShiftType.Night, schedule));
+            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Night, lang, true, null, schedule).ToUpper(culture), schedule.NightTime.Formatted, ShiftType.Night, schedule, dark));
         if (showFull)
-            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Full, lang, true, null, schedule).ToUpper(culture), schedule.FullTime.Formatted, ShiftType.Full, schedule));
+            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Full, lang, true, null, schedule).ToUpper(culture), schedule.FullTime.Formatted, ShiftType.Full, schedule, dark));
         if (showOvertime)
-            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Overtime, lang, true, null, schedule).ToUpper(culture), schedule.OvertimeTime.Formatted, ShiftType.Overtime, schedule));
+            legendPanel.Children.Add(CreateLegendPill(LocalizationService.GetShiftLabel(ShiftType.Overtime, lang, true, null, schedule).ToUpper(culture), schedule.OvertimeTime.Formatted, ShiftType.Overtime, schedule, dark));
         foreach (var (leaveType, include) in new[]
         {
             (ShiftType.Off, true),
@@ -149,7 +149,7 @@ public class ImageExportService
         {
             if (!include) continue;
             var (l1, l2) = LocalizationService.GetLeaveTwoLines(leaveType, lang, null, schedule);
-            legendPanel.Children.Add(CreateLegendPill(l1.ToUpper(culture), l2.ToUpper(culture), leaveType, schedule));
+            legendPanel.Children.Add(CreateLegendPill(l1.ToUpper(culture), l2.ToUpper(culture), leaveType, schedule, dark));
         }
 
         Grid.SetColumn(legendPanel, 1);
@@ -160,7 +160,7 @@ public class ImageExportService
         var tableBorder = new Border
         {
             BorderBrush = borderBrush,
-            BorderThickness = new Thickness(0, 1, 0, 0),
+            BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(0),
             ClipToBounds = true
         };
@@ -191,10 +191,11 @@ public class ImageExportService
         if (schedule.ShowSummaryColumns)
         {
             var fullPreset = ShiftColorPalette.GetPreset(schedule.FullColorKey, ShiftType.Full);
+            var fullFg = ShiftColorPalette.GetThemeColors(fullPreset, dark).Fg;
             AddCell(grid, 0, 8, LocalizationService.T(lang, "Sabah + Ara\n(Erken)", "Morning + Mid\n(Early)"), headerCellBg, cellLineColor, accentBrush, true, true);
             AddCell(grid, 0, 9, LocalizationService.GetShiftLabel(ShiftType.Evening, lang, false), headerCellBg, cellLineColor, textDark, true, true);
             if (showFull)
-                AddCell(grid, 0, 10, "Full", headerCellBg, cellLineColor, new SolidColorBrush(fullPreset.Fg), true, true);
+                AddCell(grid, 0, 10, "Full", headerCellBg, cellLineColor, new SolidColorBrush(fullFg), true, true);
         }
 
         for (int r = 0; r < schedule.Rows.Count; r++)
@@ -220,13 +221,14 @@ public class ImageExportService
             if (schedule.ShowSummaryColumns)
             {
                 var fullPreset = ShiftColorPalette.GetPreset(schedule.FullColorKey, ShiftType.Full);
+                var fullFg = ShiftColorPalette.GetThemeColors(fullPreset, dark).Fg;
                 string mAbbr = lang == AppLanguage.En ? "M" : "S";
                 string midAbbr = lang == AppLanguage.En ? "Mid" : "A";
                 AddCell(grid, r + 1, 8, $"{row.EarlyTotal} ({row.MorningCount}{mAbbr}+{row.MidCount}{midAbbr})", rowBg, cellLineColor, accentBrush, true, true);
                 AddCell(grid, r + 1, 9, $"{row.EveningCount}", rowBg, cellLineColor, textDark, false, true);
                 if (showFull)
                     AddCell(grid, r + 1, 10, $"{row.FullCount}", rowBg, cellLineColor,
-                        new SolidColorBrush(fullPreset.Fg), row.FullCount > 0, true);
+                        new SolidColorBrush(fullFg), row.FullCount > 0, true);
             }
         }
 
@@ -237,12 +239,12 @@ public class ImageExportService
         return root;
     }
 
-    private static Border CreateHeaderMetaPill(string text, Brush fgBrush)
+    private static Border CreateHeaderMetaPill(string text, Brush fgBrush, bool dark)
     {
         return new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(35, 39, 47)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(55, 61, 73)),
+            Background = new SolidColorBrush(dark ? Color.FromRgb(35, 39, 47) : Color.FromRgb(228, 233, 242)),
+            BorderBrush = new SolidColorBrush(dark ? Color.FromRgb(55, 61, 73) : Color.FromRgb(176, 188, 207)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(7),
             Padding = new Thickness(9, 4, 9, 4),
@@ -268,7 +270,7 @@ public class ImageExportService
         Margin = new Thickness(7, 0, 7, 0)
     };
 
-    private static Border CreateBrandMetaPill(Brush fgBrush)
+    private static Border CreateBrandMetaPill(Brush fgBrush, bool dark)
     {
         var sp = new StackPanel
         {
@@ -307,8 +309,8 @@ public class ImageExportService
 
         return new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(35, 39, 47)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(55, 61, 73)),
+            Background = new SolidColorBrush(dark ? Color.FromRgb(35, 39, 47) : Color.FromRgb(228, 233, 242)),
+            BorderBrush = new SolidColorBrush(dark ? Color.FromRgb(55, 61, 73) : Color.FromRgb(176, 188, 207)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(7),
             Padding = new Thickness(9, 4, 9, 4),
@@ -336,10 +338,11 @@ public class ImageExportService
 
         var culture = lang == AppLanguage.Tr ? new CultureInfo("tr-TR") : CultureInfo.InvariantCulture;
         var preset = ShiftColorPalette.GetPreset(colorKey, st);
+        var (bg, border, fg) = ShiftColorPalette.GetThemeColors(preset, dark);
         if (st.IsAnyLeave())
         {
             var (l1, l2) = LocalizationService.GetLeaveTwoLines(st, lang, settings, schedule);
-            return (l1.ToUpper(culture), l2.ToUpper(culture), preset.Bg, preset.Border, preset.Fg);
+            return (l1.ToUpper(culture), l2.ToUpper(culture), bg, border, fg);
         }
 
         string label = LocalizationService.GetShiftLabel(st, lang, true, settings, schedule).ToUpper(culture);
@@ -354,12 +357,12 @@ public class ImageExportService
             _ => ""
         };
 
-        return (label, sub, preset.Bg, preset.Border, preset.Fg);
+        return (label, sub, bg, border, fg);
     }
 
-    private static Border CreateLegendPill(string title, string sub, ShiftType st, WeeklySchedule schedule)
+    private static Border CreateLegendPill(string title, string sub, ShiftType st, WeeklySchedule schedule, bool dark)
     {
-        var (_, _, bg, border, fg) = GetShiftColors(st, schedule, true);
+        var (_, _, bg, border, fg) = GetShiftColors(st, schedule, dark);
         var b = new Border
         {
             Background = new SolidColorBrush(bg),
@@ -394,6 +397,13 @@ public class ImageExportService
         return b;
     }
 
+    private static Thickness GetInnerGridBorderThickness(Grid grid, int row, int col)
+    {
+        bool isLastCol = col >= grid.ColumnDefinitions.Count - 1;
+        bool isLastRow = row >= grid.RowDefinitions.Count - 1;
+        return new Thickness(0, 0, isLastCol ? 0 : 1, isLastRow ? 0 : 1);
+    }
+
     private static void AddCell(
         Grid grid, int row, int col, string text,
         Color bgColor, Color lineColor, Brush fgBrush, bool bold, bool centered)
@@ -402,7 +412,7 @@ public class ImageExportService
         {
             Background = new SolidColorBrush(bgColor),
             BorderBrush = new SolidColorBrush(lineColor),
-            BorderThickness = new Thickness(0, 0, 1, 1),
+            BorderThickness = GetInnerGridBorderThickness(grid, row, col),
             Padding = new Thickness(10, 10, 10, 10)
         };
 
@@ -432,18 +442,19 @@ public class ImageExportService
         {
             Background = new SolidColorBrush(rowBg),
             BorderBrush = new SolidColorBrush(lineColor),
-            BorderThickness = new Thickness(0, 0, 1, 1),
-            Padding = new Thickness(6)
+            BorderThickness = GetInnerGridBorderThickness(grid, row, col),
+            Padding = new Thickness(0)
         };
 
         var pill = new Border
         {
             Background = new SolidColorBrush(pillBg),
             BorderBrush = new SolidColorBrush(pillBorder),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(6, 6, 6, 6),
-            VerticalAlignment = VerticalAlignment.Center
+            BorderThickness = new Thickness(1.5),
+            CornerRadius = new CornerRadius(0),
+            Padding = new Thickness(6, 7, 6, 7),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
         };
 
         var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };

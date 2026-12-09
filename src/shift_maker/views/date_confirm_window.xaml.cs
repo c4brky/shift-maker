@@ -21,7 +21,7 @@ public partial class DateConfirmWindow : Window
     public DateConfirmWindow(AppLanguage lang, DateTime weekStart, string saveFolderPath)
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, true);
+        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, WindowsThemeHelper.IsCurrentAppDarkTheme());
 
         DateTime start = weekStart.Date;
         DateTime end = WeekDateHelper.GetWeekEnd(start);

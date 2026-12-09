@@ -1,10 +1,10 @@
-# SHIFT MAKER
+# SHIFT MAKER `v3.9.0`
 
 [Türkçe](#turkce) | [English](#english)
 
 ---
 
-| in App View | App Costumize | Shift Customize | Output Result |
+| in App View | App Customize | Shift Customize | Output Result |
 |---|---|---|---|
 | ![in-app-view](assets/in-app-view.png) | ![app-customize](assets/app-costumize.png) | ![shift-customize](assets/shift-costumize.png) | ![output-result](assets/output-result.png) |
 
@@ -30,17 +30,19 @@ Haftalık shift programı oluşturucu. Mağaza, ofis veya ekip için seçtiğini
 ### Özellikler
 
 - **3–50 kişi** arası ekip desteği ve ekibe göre ölçeklenen günlük shift sayıları
-- **Sabahçı / Ara Shift / Akşamcı / Full / İzin** shift tipleri
-- **14 hazır renk paleti** ile tüm shift tiplerinin renklerini özelleştirme
+- **Sabahçı / Ara Shift / Akşamcı / Gececi / Full / Mesai / İzin** (Haftalık, Yıllık, Ücretli, Ücretsiz İzin) shift tipleri
+- **40 hazır renk paleti** ve **özel etiket isimleri** ile tüm shift tiplerini özelleştirme
+- **Koyu & Açık tema** desteği (üst çubukta birleşik **TR/EN + Koyu/Açık** geçiş düğmesi)
 - **Dinamik tarih aralığı**: Haftanın herhangi bir gününden başlayan 7 günlük plan seçimi
 - **Tablo üzerinden tıklayarak düzenleme**: Oluşturulan shift hücrelerine tıklayıp manuel değişiklik yapabilme
-- **Çift dil (TR / EN)** desteği
-- Renkli, paylaşılabilir **PNG / JPG** görsel çıktı
-- Haftalık izin ataması (rastgele / belirli gün / toplu izin) ve ilk gün rastgele izinde önceki shiftin son günündeki sabahçıyı dikkate alma kuralı
-- **Adalet algoritması** ve **önceki 2 hafta** karşılaştırması
-- **Full kalma**: İsteğe bağlı, gün gün kişi seçimi
-- **Mesai saatleri**: Özelleştirilebilir (07:00 – 22:00, 15 dk aralık)
-- **Otomatik kayıt & Geçmiş**: Tek tıkla geçmişe erişim ve tüm geçmişi temizleme
+- **Çift dil (TR / EN)** desteği (arayüz, ön izleme ve dışa aktarım)
+- **PNG / JPG** görsel çıktı ve **İmza Formu PDF** dışa aktarımı
+- Haftalık izin ataması (rastgele / belirli gün / tarih aralığı / toplu izin) ve ilk gün rastgele izinde önceki shiftin son günündeki sabahçıyı dikkate alma kuralı
+- **Adalet algoritması**, **gececi sonrası sabahçı engeli**, **üst üste max vardiya sınırı** ve **önceki 2 hafta** karşılaştırması
+- **Full kalma & Mesai ekleme**: İsteğe bağlı, gün gün çoklu kişi seçimi
+- **Mesai saatleri**: Tüm shift tipleri için **00:00 – 23:45** arası (15 dk aralıklarla) özelleştirilebilir
+- **Akıllı pencere yönetimi**: İlk açılışta ekranın %90'ı ile başlar ve son pencere boyutu, konumu ile tam ekran durumunu hatırlar
+- **Otomatik kayıt, Geçmiş & Sürüm kontrolü**: Tek tıkla geçmişe erişim, geçmişi temizleme ve GitHub Releases üzerinden güncelleme kontrolü
 
 ### Kurulum
 
@@ -68,17 +70,20 @@ Weekly shift schedule generator. Creates an automated, fair, and customizable **
 
 ### Features
 
-- **3–50 staff** support with proportional daily Morning & Mid shift count options
-- **Morning / Mid Shift / Evening / Full / Day Off** shift types
-- **14 curated color presets** to customize every shift type's color
+- **3–50 staff** support with proportional daily shift count options
+- **Morning / Mid Shift / Evening / Night / Full / Overtime / Day Off** (Weekly, Annual, Paid, Unpaid Leave) shift types
+- **40 curated color presets** and **custom label names** for every shift type
+- **Dark & Light themes** with a combined **TR/EN + Dark/Light** split button in the top bar
 - **Dynamic date range**: Pick any start date for a 7-day schedule (Monday–Sunday or any international week cycle)
 - **Click-to-edit cells**: Click any generated shift cell in the table to manually change it
-- **Bilingual (TR / EN)** interface and exports
-- Shareable **PNG / JPG** image export
-- Smart leave assignment (random / fixed day / bulk) with cross-week Day-1 random leave priority for the previous shift's last-day Morning worker
-- **Fairness algorithm** and **last 2 weeks** similarity prevention
-- **Full shift** optional per-day assignment and **customizable work hours** (07:00 – 22:00, 15-min steps)
-- **Auto-save & History** with one-click clear all history
+- **Bilingual (TR / EN)** interface, preview, and exports
+- Shareable **PNG / JPG** image export and **Signature Form PDF** export
+- Smart leave assignment (random / fixed day / date range / bulk) with cross-week Day-1 random leave priority for the previous shift's last-day Morning worker
+- **Fairness algorithm**, **Night-to-Morning prevention**, **max consecutive shift limits**, and **last 2 weeks** similarity prevention
+- **Full & Overtime shifts**: Optional per-day multi-person assignment
+- **Work hours**: Customizable across **00:00 – 23:45** (15-min steps) for every shift type
+- **Smart window persistence**: Starts at 90% of the active monitor on first launch and remembers your last window size, position, and maximized state
+- **Auto-save, History & Update check**: One-click history access, clear all history, and built-in GitHub Releases version check
 
 ### Setup
 
@@ -92,11 +97,11 @@ Weekly shift schedule generator. Creates an automated, fair, and customizable **
 ```text
 ├── assets/                       # README screenshots and download button
 ├── src/shift_maker/              # Main WPF application
-│   ├── models/                   # Data models
-│   ├── services/                 # Generator, persistence, localization, palette, image export
-│   ├── views/                    # Customization window
-│   ├── helpers/                  # Windows theme helpers
-│   ├── themes/                   # XAML theme and style dictionaries
+│   ├── models/                   # Data models (AppState, CustomizationSettings, WeeklySchedule)
+│   ├── services/                 # Generator, persistence, localization, palette, image/PDF export, update check
+│   ├── views/                    # Customize, Info, Date Confirm, Leave Range, and App Dialog windows
+│   ├── helpers/                  # Windows theme & responsive bounds helpers
+│   ├── themes/                   # Dark, Light, and Fluent XAML style dictionaries
 │   └── assets/                   # App logo and icon
 └── shift_maker.sln               # Solution file
 ```

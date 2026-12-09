@@ -444,8 +444,8 @@
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="InfoBd"
-                                    Background="#132238"
-                                    BorderBrush="#2563EB"
+                                    Background="{DynamicResource AccentLightBrush}"
+                                    BorderBrush="{DynamicResource AccentBrush}"
                                     BorderThickness="1"
                                     CornerRadius="16">
                                 <TextBlock x:Name="InfoGlyph"
@@ -453,15 +453,15 @@
                                            FontSize="14"
                                            FontWeight="Bold"
                                            FontStyle="Italic"
-                                           Foreground="#60A5FA"
+                                           Foreground="{DynamicResource AccentBrush}"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="InfoBd" Property="Background" Value="#1D3557"/>
-                                    <Setter TargetName="InfoBd" Property="BorderBrush" Value="#60A5FA"/>
-                                    <Setter TargetName="InfoGlyph" Property="Foreground" Value="#BFDBFE"/>
+                                    <Setter TargetName="InfoBd" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                    <Setter TargetName="InfoBd" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/>
+                                    <Setter TargetName="InfoGlyph" Property="Foreground" Value="White"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>

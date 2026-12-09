@@ -43,10 +43,9 @@ public partial class CustomizeWindow : Window
         _weekStartDate = (weekStartDate ?? DateTime.Today).Date;
         _latestUpdateCheck = latestUpdateCheck;
         WorkingSettings = currentSettings.Clone();
-        WorkingSettings.ThemeMode = AppThemeMode.Dark;
         DataContext = WorkingSettings;
 
-        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, true);
+        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, WorkingSettings.ThemeMode == AppThemeMode.Dark);
 
         PopulateDropdowns();
         LoadValuesToDropdowns();
@@ -154,12 +153,23 @@ public partial class CustomizeWindow : Window
 
     private void UpdateWorkHourLabelColors()
     {
-        LblMorning.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.MorningColorKey, ShiftType.Morning).Fg);
-        LblMid.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.MidColorKey, ShiftType.Mid).Fg);
-        LblEvening.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.EveningColorKey, ShiftType.Evening).Fg);
-        LblNight.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.NightColorKey, ShiftType.Night).Fg);
-        LblFull.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.FullColorKey, ShiftType.Full).Fg);
-        LblOvertime.Foreground = new SolidColorBrush(ShiftColorPalette.GetPreset(WorkingSettings.OvertimeColorKey, ShiftType.Overtime).Fg);
+        bool isDark = WorkingSettings.ThemeMode == AppThemeMode.Dark;
+        Color GetLabelColor(string key, ShiftType st)
+        {
+            var preset = ShiftColorPalette.GetPreset(key, st);
+            if (isDark) return preset.Fg;
+            return Color.FromRgb(
+                (byte)Math.Round(preset.Border.R * 0.65),
+                (byte)Math.Round(preset.Border.G * 0.65),
+                (byte)Math.Round(preset.Border.B * 0.65));
+        }
+
+        LblMorning.Foreground = new SolidColorBrush(GetLabelColor(WorkingSettings.MorningColorKey, ShiftType.Morning));
+        LblMid.Foreground = new SolidColorBrush(GetLabelColor(WorkingSettings.MidColorKey, ShiftType.Mid));
+        LblEvening.Foreground = new SolidColorBrush(GetLabelColor(WorkingSettings.EveningColorKey, ShiftType.Evening));
+        LblNight.Foreground = new SolidColorBrush(GetLabelColor(WorkingSettings.NightColorKey, ShiftType.Night));
+        LblFull.Foreground = new SolidColorBrush(GetLabelColor(WorkingSettings.FullColorKey, ShiftType.Full));
+        LblOvertime.Foreground = new SolidColorBrush(GetLabelColor(WorkingSettings.OvertimeColorKey, ShiftType.Overtime));
     }
 
     private void BuildColorPickers()
@@ -184,6 +194,8 @@ public partial class CustomizeWindow : Window
         {
             var currentKey = ShiftColorPalette.GetKeyForShift(st, WorkingSettings);
             var activePreset = ShiftColorPalette.GetPreset(currentKey, st);
+            bool isDark = WorkingSettings.ThemeMode == AppThemeMode.Dark;
+            var (pillBg, pillBorder, pillFg) = ShiftColorPalette.GetThemeColors(activePreset, isDark);
 
             string title = st == ShiftType.AnnualLeave
                 ? LocalizationService.T(Lang, "YILLIK İZİN", "ANNUAL LEAVE")
@@ -191,8 +203,8 @@ public partial class CustomizeWindow : Window
 
             var pillBtn = new Border
             {
-                Background = new SolidColorBrush(activePreset.Bg),
-                BorderBrush = new SolidColorBrush(activePreset.Border),
+                Background = new SolidColorBrush(pillBg),
+                BorderBrush = new SolidColorBrush(pillBorder),
                 BorderThickness = new Thickness(1.2),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(6, 7, 6, 7),
@@ -211,7 +223,7 @@ public partial class CustomizeWindow : Window
                 Text = title,
                 FontSize = 10.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(activePreset.Fg),
+                Foreground = new SolidColorBrush(pillFg),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
@@ -220,7 +232,7 @@ public partial class CustomizeWindow : Window
             {
                 Text = Lang == AppLanguage.En ? activePreset.NameEn : activePreset.NameTr,
                 FontSize = 9.5,
-                Foreground = new SolidColorBrush(activePreset.Fg),
+                Foreground = new SolidColorBrush(pillFg),
                 Opacity = 0.85,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 1, 0, 0)
@@ -732,10 +744,11 @@ public partial class CustomizeWindow : Window
     private void BtnResetDefaults_Click(object sender, RoutedEventArgs e)
     {
         var currentLang = WorkingSettings.Language;
+        var currentTheme = WorkingSettings.ThemeMode;
         _isInitializing = true;
         WorkingSettings = new CustomizationSettings
         {
-            ThemeMode = AppThemeMode.Dark,
+            ThemeMode = currentTheme,
             Language = currentLang
         };
         DataContext = WorkingSettings;

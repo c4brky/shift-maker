@@ -18,8 +18,8 @@
             <DockPanel LastChildFill="True">
                 <Border x:Name="IconBadge"
                         DockPanel.Dock="Left"
-                        Background="#17253B"
-                        BorderBrush="#2563EB"
+                        Background="{DynamicResource AccentLightBrush}"
+                        BorderBrush="{DynamicResource AccentBrush}"
                         BorderThickness="1"
                         CornerRadius="10"
                         Width="44"
@@ -61,8 +61,8 @@
 
                 <Border x:Name="HighlightBox"
                         Visibility="Collapsed"
-                        Background="#161A22"
-                        BorderBrush="#2E3440"
+                        Background="{DynamicResource SubtleFillBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="12,9"
@@ -71,9 +71,31 @@
                                Text=""
                                FontSize="12"
                                LineHeight="18"
-                               Foreground="#93C5FD"
+                               Foreground="{DynamicResource AccentBrush}"
                                TextWrapping="Wrap"/>
                 </Border>
+
+                <StackPanel x:Name="OptionalNotePanel"
+                            Visibility="Collapsed"
+                            Margin="0,12,0,0">
+                    <CheckBox x:Name="ChkOptionalNote"
+                              Content="Açıklama eklemek ister misiniz?"
+                              FontSize="12.5"
+                              FontWeight="SemiBold"
+                              Checked="ChkOptionalNote_Changed"
+                              Unchecked="ChkOptionalNote_Changed"/>
+                    <TextBox x:Name="TxtOptionalNote"
+                             IsEnabled="False"
+                             Opacity="0.55"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalContentAlignment="Top"
+                             MinHeight="66"
+                             MaxHeight="130"
+                             VerticalScrollBarVisibility="Auto"
+                             Padding="8,7"
+                             Margin="0,8,0,0"/>
+                </StackPanel>
             </StackPanel>
         </Border>
 

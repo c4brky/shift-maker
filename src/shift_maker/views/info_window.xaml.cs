@@ -23,7 +23,7 @@ public partial class InfoWindow : Window
         _lang = lang;
         _lastResult = initialResult;
 
-        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, true);
+        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, WindowsThemeHelper.IsCurrentAppDarkTheme());
         ApplyLanguage();
         RenderUpdateResult(_lastResult);
     }

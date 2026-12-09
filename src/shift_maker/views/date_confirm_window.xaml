@@ -17,8 +17,8 @@
         <Border Style="{StaticResource FluentCard}" Padding="16" Margin="0,0,0,12">
             <DockPanel LastChildFill="True">
                 <Border DockPanel.Dock="Left"
-                        Background="#17253B"
-                        BorderBrush="#2563EB"
+                        Background="{DynamicResource AccentLightBrush}"
+                        BorderBrush="{DynamicResource AccentBrush}"
                         BorderThickness="1"
                         CornerRadius="10"
                         Width="44"
@@ -52,7 +52,7 @@
                            Text="2026 - 30.11/06.12"
                            FontSize="16"
                            FontWeight="Bold"
-                           Foreground="#93C5FD"
+                           Foreground="{DynamicResource AccentBrush}"
                            HorizontalAlignment="Center"
                            Margin="0,0,0,6"/>
                 <TextBlock x:Name="TxtDateRange"
@@ -69,8 +69,8 @@
                            TextAlignment="Center"
                            Margin="0,8,0,0"/>
 
-                <Border Background="#161A22"
-                        BorderBrush="#2E3440"
+                <Border Background="{DynamicResource SubtleFillBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="10,7"
@@ -85,7 +85,7 @@
                         <TextBlock x:Name="TxtSavePathValue"
                                    Text=""
                                    FontSize="11.5"
-                                   Foreground="#6EE7B7"
+                                   Foreground="{DynamicResource SuccessTextBrush}"
                                    TextWrapping="Wrap"
                                    TextAlignment="Center"
                                    Margin="0,2,0,0"/>

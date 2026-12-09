@@ -59,6 +59,23 @@ public static class WindowsThemeHelper
     [DllImport("shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 
+    public static bool IsCurrentAppDarkTheme()
+    {
+        try
+        {
+            var merged = Application.Current?.Resources?.MergedDictionaries;
+            if (merged != null && merged.Count > 0 && merged[0].Source != null)
+            {
+                return !merged[0].Source.OriginalString.Contains("light_theme", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        catch
+        {
+            // Default to dark if unavailable
+        }
+        return true;
+    }
+
     public static void ApplyModernWindowChromeIfSupported(Window window, bool isDarkTheme = true)
     {
         try
@@ -85,10 +102,10 @@ public static class WindowsThemeHelper
     }
 
     /// <summary>
-    /// Sizes the window to fillRatio (default 75%) of the active monitor's working area
+    /// Sizes the window to fillRatio (default 90%) of the active monitor's working area
     /// (supports landscape, portrait/rotated, multi-monitor and per-monitor DPI) and centers it.
     /// </summary>
-    public static void ApplyResponsiveStartupBounds(Window window, double fillRatio = 0.75)
+    public static void ApplyResponsiveStartupBounds(Window window, double fillRatio = 0.90)
     {
         try
         {
@@ -151,6 +168,58 @@ public static class WindowsThemeHelper
         catch
         {
             // Fallback to XAML defaults if monitor query fails
+        }
+    }
+
+    public static void ApplySavedOrDefaultWindowBounds(
+        Window window,
+        bool hasSaved,
+        double left,
+        double top,
+        double width,
+        double height,
+        bool isMaximized,
+        double defaultFillRatio = 0.90)
+    {
+        if (!hasSaved ||
+            double.IsNaN(left) || double.IsInfinity(left) ||
+            double.IsNaN(top) || double.IsInfinity(top) ||
+            double.IsNaN(width) || double.IsInfinity(width) ||
+            double.IsNaN(height) || double.IsInfinity(height) ||
+            width < 720 || height < 500)
+        {
+            ApplyResponsiveStartupBounds(window, defaultFillRatio);
+            return;
+        }
+
+        double vLeft = SystemParameters.VirtualScreenLeft;
+        double vTop = SystemParameters.VirtualScreenTop;
+        double vRight = vLeft + SystemParameters.VirtualScreenWidth;
+        double vBottom = vTop + SystemParameters.VirtualScreenHeight;
+
+        // Ensure at least a 120x80 region of the window is visible on the virtual screen
+        bool isVisibleOnScreen =
+            left + width > vLeft + 120 &&
+            left < vRight - 120 &&
+            top + height > vTop + 80 &&
+            top < vBottom - 80;
+
+        if (!isVisibleOnScreen)
+        {
+            ApplyResponsiveStartupBounds(window, defaultFillRatio);
+            return;
+        }
+
+        window.MinWidth = 720;
+        window.MinHeight = 500;
+        window.Left = left;
+        window.Top = top;
+        window.Width = width;
+        window.Height = height;
+
+        if (isMaximized)
+        {
+            window.WindowState = WindowState.Maximized;
         }
     }
 }

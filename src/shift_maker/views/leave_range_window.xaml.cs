@@ -28,7 +28,7 @@ public partial class LeaveRangeWindow : Window
         InitializeComponent();
         _lang = lang;
 
-        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, true);
+        SourceInitialized += (_, _) => WindowsThemeHelper.ApplyModernWindowChromeIfSupported(this, WindowsThemeHelper.IsCurrentAppDarkTheme());
 
         SelectedStart = (existingStart ?? defaultWeekStart).Date;
         SelectedEnd = (existingEnd ?? SelectedStart).Date;

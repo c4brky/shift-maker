@@ -103,6 +103,80 @@ public static class ShiftColorPalette
         return Presets[0];
     }
 
+    public static (Color Bg, Color Border, Color Fg) GetThemeColors(ShiftColorPreset preset, bool isDark)
+    {
+        if (isDark)
+            return (preset.Bg, preset.Border, preset.Fg);
+
+        RgbToHsl(preset.Border, out double h, out double s, out double _);
+
+        // Keep neutral grays clean; boost chromatic hues so light cells never look muddy or washed out
+        bool isNeutral = s < 0.16;
+        double bgS = isNeutral ? s : Math.Clamp(s, 0.72, 0.92);
+        double bdS = isNeutral ? s : Math.Clamp(s, 0.68, 0.90);
+        double fgS = isNeutral ? s : Math.Clamp(s, 0.70, 0.92);
+
+        var bg = HslToRgb(h, bgS, isNeutral ? 0.87 : 0.86);
+        var border = HslToRgb(h, bdS, isNeutral ? 0.48 : 0.44);
+        var fg = HslToRgb(h, fgS, isNeutral ? 0.16 : 0.20);
+        return (bg, border, fg);
+    }
+
+    private static void RgbToHsl(Color c, out double h, out double s, out double l)
+    {
+        double r = c.R / 255.0;
+        double g = c.G / 255.0;
+        double b = c.B / 255.0;
+        double max = Math.Max(r, Math.Max(g, b));
+        double min = Math.Min(r, Math.Min(g, b));
+        l = (max + min) / 2.0;
+
+        if (Math.Abs(max - min) < 1e-6)
+        {
+            h = 0;
+            s = 0;
+            return;
+        }
+
+        double d = max - min;
+        s = l > 0.5 ? d / (2.0 - max - min) : d / (max + min);
+
+        if (max == r)
+            h = (g - b) / d + (g < b ? 6.0 : 0.0);
+        else if (max == g)
+            h = (b - r) / d + 2.0;
+        else
+            h = (r - g) / d + 4.0;
+
+        h /= 6.0;
+    }
+
+    private static Color HslToRgb(double h, double s, double l)
+    {
+        if (s < 1e-6)
+        {
+            byte v = (byte)Math.Round(Math.Clamp(l, 0, 1) * 255.0);
+            return Color.FromRgb(v, v, v);
+        }
+
+        static double HueToRgb(double p, double q, double t)
+        {
+            if (t < 0) t += 1;
+            if (t > 1) t -= 1;
+            if (t < 1.0 / 6.0) return p + (q - p) * 6.0 * t;
+            if (t < 1.0 / 2.0) return q;
+            if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+            return p;
+        }
+
+        double q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+        double p = 2.0 * l - q;
+        byte r = (byte)Math.Round(Math.Clamp(HueToRgb(p, q, h + 1.0 / 3.0), 0, 1) * 255.0);
+        byte g = (byte)Math.Round(Math.Clamp(HueToRgb(p, q, h), 0, 1) * 255.0);
+        byte b = (byte)Math.Round(Math.Clamp(HueToRgb(p, q, h - 1.0 / 3.0), 0, 1) * 255.0);
+        return Color.FromRgb(r, g, b);
+    }
+
     public static string GetKeyForShift(ShiftType shiftType, CustomizationSettings? settings)
     {
         if (settings == null) return GetDefaultKey(shiftType);
